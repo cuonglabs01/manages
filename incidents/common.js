@@ -51,7 +51,7 @@ function configBanner() {
 function pageKey() {
   const f = location.pathname.split('/').pop() || 'index.html';
   if (f === 'index.html') return 'index';
-  if (f === 'incident-form.html') return qs('id') ? 'list' : 'new';
+  if (f === 'bao-cao-ky-thuat.html') return 'new';
   if (f === 'incidents.html' || f === 'incident-detail.html') return 'list';
   if (f === 'approvals.html') return 'approvals';
   if (f === 'profile.html') return 'profile';
@@ -66,7 +66,7 @@ function renderNav(profile, active) {
   const items = [
     ['index.html', 'Tổng quan', 'index'],
     ['incidents.html', 'Danh sách sự cố', 'list'],
-    ['incident-form.html', 'Báo cáo sự cố mới', 'new'],
+    ['bao-cao-ky-thuat.html', 'Báo cáo sự cố mới', 'new'],
     ...(profile.role === 'admin' ? [['approvals.html', 'Duyệt và tồn đọng', 'approvals']] : []),
     ['profile.html', 'Hồ sơ của tôi', 'profile']
   ];

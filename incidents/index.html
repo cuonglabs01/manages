@@ -8,7 +8,7 @@
 <title>Tổng quan | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
 <div class="head"><div><h1>Tổng quan sự cố</h1><div class="muted">Chỉ sự cố đã duyệt được tính vào MTTR và MTBF.</div></div>
-  <a class="btn primary" href="incident-form.html">Báo cáo sự cố mới</a></div>
+  <a class="btn primary" href="bao-cao-ky-thuat.html">Báo cáo sự cố mới</a></div>
 <section class="card"><div class="row">
   <div><label for="from">Từ ngày</label><input type="date" id="from"></div>
   <div><label for="to">Đến ngày</label><input type="date" id="to"></div>
@@ -19,7 +19,7 @@
   <div class="muted">Mỗi vạch đỏ là một lần sự cố, từ lúc hỏng đến lúc khắc phục. Vạch sọc là sự cố còn tồn.</div>
   <div class="tl" id="tl"></div><div class="tl-axis" id="axis"></div></section>
 <div class="grid2">
-  <section class="card"><h2>Theo mức độ</h2><div id="bySev"></div></section>
+  <section class="card"><h2>Theo bộ phận</h2><div id="bySev"></div></section>
   <section class="card"><h2>Theo tháng</h2><div id="byMonth"></div></section></div>
 <section class="card" style="margin-top:1rem"><h2>MTTR và MTBF theo hệ thống</h2>
   <div class="tablewrap"><table><thead><tr><th>Mã máy / tên máy</th><th>Số sự cố đã khắc phục</th><th>MTTR</th><th>MTBF</th></tr></thead><tbody id="sysT"></tbody></table></div>
@@ -37,12 +37,12 @@ function render() {
   const bySys = ALL.filter(r => !sys || r.system_name === sys);
   const rows = bySys.filter(r => { const s = new Date(r.started_at); return s >= f && s <= t; });
   const m = computeMetrics(rows.filter(r => r.approval === 'approved'));
-  const backlog = bySys.filter(r => !r.resolved_at && r.approval !== 'rejected').length;
+  const rejected = bySys.filter(r => r.approval === 'rejected').length;
   const pending = bySys.filter(r => r.approval === 'pending').length;
   $('#kpis').innerHTML = `
     <div><b>${rows.length}</b><span>Sự cố trong kỳ</span></div>
-    <div class="${backlog ? 'bad' : ''}"><b>${backlog}</b><span>Còn tồn hiện tại</span></div>
-    <div><b>${pending}</b><span>Chờ duyệt</span></div>
+    <div class="${pending ? 'bad' : ''}"><b>${pending}</b><span>Chờ duyệt</span></div>
+    <div><b>${rejected}</b><span>Bị từ chối</span></div>
     <div><b>${fmtDur(m.mttr)}</b><span>MTTR</span></div>
     <div><b>${fmtDur(m.mtbf)}</b><span>MTBF</span></div>`;
   // dòng thời gian
@@ -56,7 +56,9 @@ function render() {
     return `<div class="tl-row"><span title="${esc(machLabel(n))}">${esc(n)}</span><div class="tl-track">${segs}</div></div>`;
   }).join('') : '<div class="empty">Không có sự cố trong khoảng thời gian này.</div>';
   $('#axis').innerHTML = `<span>${f.toLocaleDateString('vi-VN')}</span><span>${t.toLocaleDateString('vi-VN')}</span>`;
-  bars($('#bySev'), ['critical', 'high', 'medium', 'low'].map(s => [SEV[s], rows.filter(r => r.severity === s).length]));
+  const secs = {};
+  rows.forEach(r => { const s = mInfo(r.system_name)?.section || 'Khác'; secs[s] = (secs[s] || 0) + 1; });
+  bars($('#bySev'), Object.entries(secs).sort((a, b) => b[1] - a[1]).slice(0, 10));
   const months = {};
   rows.forEach(r => { const k = r.started_at.slice(0, 7); months[k] = (months[k] || 0) + 1; });
   bars($('#byMonth'), Object.entries(months).sort().slice(-12));

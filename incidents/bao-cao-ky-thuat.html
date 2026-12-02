@@ -5,8 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Báo cáo kỹ thuật – Fujikura</title>
 <script>if(/[?&](view|edit)=/.test(location.search))document.documentElement.className="boot"</script>
-<script src="https://cuonglabs.github.io/tools/auth/auth.js"></script>
-<script src="https://cuonglabs.github.io/tools/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+/* Đăng nhập dùng chung tài khoản của trang Quản lý sự cố (Supabase Auth) */
+const SB=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+window.CL=(()=>{
+ const key='sb-'+new URL(CFG.SUPABASE_URL).hostname.split('.')[0]+'-auth-token';let prof=null;
+ const raw=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}};
+ return{
+  getSession:()=>{const s=raw();return s&&s.user?s:null},
+  userName:()=>{const s=raw(),u=s&&s.user;return(prof&&prof.full_name)||(u&&u.user_metadata&&u.user_metadata.full_name)||(u&&u.email)||''},
+  uid:()=>{const s=raw();return s&&s.user?s.user.id:null},
+  isAdmin:()=>!!(prof&&prof.role==='admin'),
+  async init(){try{const{data}=await SB.auth.getSession();if(!data.session)return false;
+   const r=await SB.from('profiles').select('full_name,role').eq('id',data.session.user.id).maybeSingle();prof=r.data;return true}catch(e){return false}},
+  requireLogin(){if(this.getSession())return true;location.href='signin.html?next='+encodeURIComponent('bao-cao-ky-thuat.html'+location.search);return false},
+  async logout(){await SB.auth.signOut();location.reload()}
+ }})();
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -73,8 +90,8 @@ body{background:#e9eef5;font-family:Arial,Helvetica,sans-serif;padding-bottom:72
 .sym{min-width:42px;height:38px;font-size:16px;padding:0 8px;font-family:Arial,'Segoe UI Symbol',sans-serif}
 .dz.req-bad{border-color:#dc3545;background:#fff5f5}
 .navbar .btn{padding:.3rem .5rem;font-size:14px}
-.info{flex:none;height:112px;display:flex;border:1px solid #999;border-radius:6px;overflow:hidden}
-.g12{flex:1;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:46px 1fr;min-width:0}
+.info{flex:none;height:124px;display:flex;border:1px solid #999;border-radius:6px;overflow:hidden}
+.g12{flex:1;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:58px 1fr;min-width:0}
 .c{padding:3px 8px;border-right:1px solid #ddd;border-bottom:1px solid #ddd;overflow:hidden;min-width:0}
 .c:nth-child(3),.c:nth-child(6){border-right:0}.c:nth-child(n+4){border-bottom:0}
 .c small,.sg small{display:block;font-size:12px;color:#666;line-height:1.2}
@@ -103,7 +120,7 @@ body{background:#e9eef5;font-family:Arial,Helvetica,sans-serif;padding-bottom:72
 <body>
 <nav class="navbar bg-white shadow-sm sticky-top">
  <div class="container-fluid">
-  <span id="cl-brand" data-title="Báo cáo kỹ thuật" data-compact></span>
+  <a href="index.html" class="btn btn-outline-secondary" title="Về trang Quản lý sự cố">←<span class="d-none d-sm-inline"> Quản lý sự cố</span></a>
   <div class="d-flex gap-1 flex-fill flex-sm-grow-0 justify-content-between align-items-center">
    <button class="btn btn-outline-secondary" data-act="new" title="Làm báo cáo mới">➕<span class="d-none d-sm-inline"> Mới</span></button>
    <div class="btn-group" title="Ngôn ngữ báo cáo (xem trước, PDF, Excel)"><button class="btn btn-primary" data-lang="vi">VI</button><button class="btn btn-outline-primary" data-lang="en">EN</button></div>
@@ -122,7 +139,7 @@ body{background:#e9eef5;font-family:Arial,Helvetica,sans-serif;padding-bottom:72
      <button class="dropdown-item py-2" data-act="dlcur" title="Tải file .json của báo cáo đang sửa để mang sang máy khác">💾 JSON</button>
     </div>
    </div>
-   <div id="cl-account" class="ms-1"></div>
+   <div class="ms-1"><button class="btn btn-outline-secondary" id="hmAuth" data-act="auth" type="button"></button></div>
   </div>
  </div>
 </nav>
@@ -149,7 +166,7 @@ body{background:#e9eef5;font-family:Arial,Helvetica,sans-serif;padding-bottom:72
       <div class="bx" id="b-mats" style="flex:1.3 1 0"><b data-i="mats">Vật tư &amp; Nguyên liệu:</b><div class="tx" id="p-mats"></div></div>
       <div class="bx" id="b-done" style="flex:1.3 1 0"><b data-i="done">Hoàn thành &amp; Áp dụng:</b><div class="tx" id="p-done"></div></div>
       <div class="info"><div class="g12">
-       <div class="c s4"><small data-i="mc">Mã số máy</small><span id="p-mc"></span></div>
+       <div class="c s4"><small data-i="mc">Mã số máy</small><span id="p-mc"></span><span id="p-mcn" style="font-size:10.5px;line-height:1.15;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
        <div class="c s4"><small data-i="start">Ngày giờ bắt đầu</small><span id="p-t1"></span></div>
        <div class="c s4"><small data-i="finish">Ngày giờ hoàn thành</small><span id="p-t2"></span></div>
        <div class="c s3"><small data-i="stop">Thời gian stop</small><span id="p-stop"></span></div>
@@ -315,14 +332,23 @@ const SG={
  }
 };
 const PHX=/<[^<>\n]+>|(^|[\s:—→])\.\.\.($|[\s—→])/;   // chỗ chưa điền của mẫu: <...> hoặc ...
-let MC=[];
+let MC=[],MCI=new Map();
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[]}
+  else f+=c}
+ if(f!==''||row.length){row.push(f);if(row.some(x=>x.trim()!==''))rows.push(row)}return rows}
+const mInfo=c=>MCI.get(String(c||'').trim().toUpperCase());
+const mtxt=v=>{const m=mInfo(v);return m?(m.section?m.section+' · ':'')+m.name:''};
 const SIDE={before:'Hình ảnh trước',after:'Hình ảnh sau'};
 const AW=360,AH=280;                       // vùng ảnh mỗi bên (px), khớp xem trước/PDF/Excel
 const I18N={
  vi:{title:'BÁO CÁO KỸ THUẬT',code:'Mã số',staff:'N.viên',subject:'Chủ đề:',desc:'Mô tả nội dung:',action:'Hành động:',before:'Hình ảnh trước:',after:'Hình ảnh sau:',mats:'Vật tư & Nguyên liệu:',done:'Hoàn thành & Áp dụng:',mc:'Mã số máy',start:'Ngày giờ bắt đầu',finish:'Ngày giờ hoàn thành',stop:'Thời gian stop',who:'Người xử lý',mp:'Tổng manpower',sign:'Người lập ký tên',sign2:'Người xác nhận',foot:'Báo cáo kỹ thuật',page:'Trang 1 / 1',pagef:'Trang &P / &N',min:'phút',hr:'giờ'},
  en:{title:'TECHNICAL REPORT',code:'No.',staff:'Staff',subject:'Subject:',desc:'Description:',action:'Action taken:',before:'Before:',after:'After:',mats:'Materials & Parts:',done:'Completion & Application:',mc:'Machine code',start:'Start date/time',finish:'Completion date/time',stop:'Downtime',who:'Handled by',mp:'Total manpower',sign:'Prepared by',sign2:'Confirmed by',foot:'Technical report',page:'Page 1 / 1',pagef:'Page &P / &N',min:'min',hr:'h'}};
 const tr=k=>I18N[S.lang||'vi'][k];
-const FORM_NO='BM-5234',MON={vi:['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
+const FORM_NO='BM-1847',MON={vi:['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
 let footTs=null;
 const stamp=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+MON[S.lang||'vi'][d.getMonth()]+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
 const footTxt=()=>FORM_NO+' ― '+tr('foot')+' ― '+stamp(footTs||new Date());
@@ -359,7 +385,7 @@ const card=(n,t,b,m)=>`<div class="cardx"><h2><span><i>${n}.</i>${t}</span>${m?`
 const fld=(k,l,ty='text',ph='')=>{const ac=/^(mc|name|who|confirmer)$/.test(k);return `<label class="form-label mb-1 mt-2">${l}</label>`+(ac?'<div class="position-relative">':'')+`<input type="${ty}" class="form-control" data-k="${k}" placeholder="${ph}"${ac?` data-ac="${k}" autocomplete="off"`:''}>`+(ac?`<div class="ac" id="ac-${k}"></div></div>`:'')};
 const bl='<div class="mt-2 p-2 rounded" style="background:#eef5ff">';
 $('pane-form').innerHTML=
- card(1,'Thông tin chung',`<label class="form-label mb-1">Ngày lập báo cáo</label><input type="date" class="form-control" data-k="date">`+fld('name','Người lập báo cáo','text','Họ và tên')+fld('mc','Mã số máy','text','Gõ để tìm hoặc tự nhập')+`<div class="d-none" id="mo-code">${bl}Mã số báo cáo: <b id="codeshow"></b></div><label class="form-label mb-1 mt-2 small">Cỡ chữ nội dung báo cáo</label><select class="form-select" data-fs><option value="12">12 pt (chuẩn)</option><option value="11">11 pt (nhiều chữ hơn)</option><option value="10">10 pt (nhiều nhất)</option></select><label class="form-label mb-1 mt-2 small">Chất lượng ảnh khi lưu lên server</label><select class="form-select" data-dpi><option value="96">96 dpi – nhẹ nhất (đề xuất)</option><option value="150">150 dpi – nét hơn</option><option value="200">200 dpi – nét cao</option><option value="0">Giữ nguyên chất lượng gốc</option></select>${guide('info')}</div>`,'mo-code')+
+ card(1,'Thông tin chung',`<label class="form-label mb-1">Ngày lập báo cáo</label><input type="date" class="form-control" data-k="date">`+fld('name','Người lập báo cáo','text','Họ và tên')+fld('mc','Mã số máy','text','Gõ để tìm hoặc tự nhập')+'<div class="small text-muted mt-1" id="mcinfo"></div>'+`<div class="d-none" id="mo-code">${bl}Mã số báo cáo: <b id="codeshow"></b></div><label class="form-label mb-1 mt-2 small">Cỡ chữ nội dung báo cáo</label><select class="form-select" data-fs><option value="12">12 pt (chuẩn)</option><option value="11">11 pt (nhiều chữ hơn)</option><option value="10">10 pt (nhiều nhất)</option></select><label class="form-label mb-1 mt-2 small">Chất lượng ảnh khi lưu lên server</label><select class="form-select" data-dpi><option value="96">96 dpi – nhẹ nhất (đề xuất)</option><option value="150">150 dpi – nét hơn</option><option value="200">200 dpi – nét cao</option><option value="0">Giữ nguyên chất lượng gốc</option></select>${guide('info')}</div>`,'mo-code')+
  card(2,'Thời gian',fld('t1','Ngày - giờ bắt đầu','datetime-local')+fld('t2','Ngày - giờ hoàn thành','datetime-local')+`<div class="warn" id="w-t">⚠ Giờ hoàn thành đang sớm hơn giờ bắt đầu.</div><div class="d-none" id="mo-stop">${bl}Thời gian stop: <b id="stopshow"></b></div><label class="form-label mb-1 mt-2 small">Tự nhập thời gian stop (phút), để trống = tự tính</label><input type="number" min="0" class="form-control" data-k="stopMan">${guide('time')}</div>`,'mo-stop')+
  textCard(3,'subject')+textCard(4,'desc')+textCard(5,'action')+imgCard(6,'before')+imgCard(7,'after')+textCard(8,'mats')+textCard(9,'done')+
  card(10,'Nhân sự',fld('who','Người xử lý (ngăn cách bằng dấu phẩy)','text','Ví dụ: Cường, Nam, Hải')+`<label class="form-label mb-1 mt-2">Tổng manpower (giờ)</label><div class="input-group"><input type="number" min="0" step="0.5" class="form-control" data-k="mp" placeholder="Số người × số giờ. VD: 3×2 = 6"><button class="btn btn-outline-primary" data-act="mpcalc" title="Số người × thời gian từ bắt đầu đến hoàn thành">🧮 Tự tính</button></div><div class="d-none" id="mo-who">${guide('who')}</div>`,'mo-who')+
@@ -402,7 +428,7 @@ function render(){applyLang();$('sheet').style.fontSize=((S.fs||12)*4/3)+'px';$(
  $('p-name').textContent=tr('staff')+': '+S.name;
  $('codeshow').textContent=code();$('stopshow').textContent=stopTxt('vi')||'(chưa đủ thông tin)';
  $('w-t').style.display=(S.t1&&S.t2&&new Date(S.t2)<new Date(S.t1))?'block':'none';
- $('p-mc').textContent=S.mc;$('p-t1').textContent=fdt(S.t1);$('p-t2').textContent=fdt(S.t2);
+ $('p-mc').textContent=S.mc;$('p-mcn').textContent=mtxt(S.mc);{const mi=$('mcinfo');if(mi){const m=mInfo(S.mc);mi.textContent=m?'Tên máy: '+m.name+' · Bộ phận: '+m.section:(S.mc.trim()?'Mã này chưa có trong danh sách máy, vẫn lưu theo mã bạn nhập.':'')}}$('p-t1').textContent=fdt(S.t1);$('p-t2').textContent=fdt(S.t2);
  $('p-stop').textContent=stopTxt();$('p-who').textContent=whoTxt();$('p-mp').textContent=mpTxt();
  for(const k of ['sig','sig2']){const im=$('p-'+k);im.style.display=S[k]?'block':'none';if(S[k])im.src=S[k]}$('p-sn1').textContent=S.name;$('p-sn2').textContent=S.confirmer;sigUI();
  for(const k in TXT)$('p-'+k).textContent=txt(k);
@@ -549,12 +575,13 @@ async function copyTxt(s){let ok=false;
 const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
 function acShow(el,focus){const k=el.dataset.ac,box=$('ac-'+k),q=norm(k==='who'?el.value.split(',').pop():el.value);
  let h=recents(k);if(k==='who')h=[...new Set(h.flatMap(v=>v.split(',').map(x=>x.trim()).filter(Boolean)))];
- const L=(!q||(focus&&(k==='name'||k==='confirmer')))?h.slice(0,8):[...new Set([...h,...(k==='mc'?MC:[])])].filter(v=>norm(v).includes(q)).sort((a,b)=>norm(b).startsWith(q)-norm(a).startsWith(q)).slice(0,10);
- box.innerHTML=L.length?L.map(v=>`<div data-acv="${esc(v)}" data-ack="${k}">${k==='mc'&&h.includes(v)?'🕘 ':''}${esc(v)}</div>`).join(''):(q&&k==='mc'?'<div class="text-muted">Không có trong danh sách – bạn cứ nhập tay</div>':'');
+ const L=(!q||(focus&&(k==='name'||k==='confirmer')))?h.slice(0,8):[...new Set([...h,...(k==='mc'?MC:[])])].filter(v=>norm(k==='mc'?v+' '+mtxt(v):v).includes(q)).sort((a,b)=>norm(b).startsWith(q)-norm(a).startsWith(q)).slice(0,10);
+ box.innerHTML=L.length?L.map(v=>`<div data-acv="${esc(v)}" data-ack="${k}">${k==='mc'&&h.includes(v)?'🕘 ':''}${esc(v)}${k==='mc'&&mtxt(v)?'<div class="small text-muted">'+esc(mtxt(v))+'</div>':''}</div>`).join(''):(q&&k==='mc'?'<div class="text-muted">Không có trong danh sách – bạn cứ nhập tay</div>':'');
  box.style.display=box.innerHTML?'block':'none'}
 document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.ac)acShow(e.target,true)});
 document.addEventListener('focusout',e=>{const k=e.target.dataset&&e.target.dataset.ac;if(!k)return;
- if(k!=='mc'||S.mc.trim().length>=6)pushHist(k,k==='who'?whoTxt():S[k]);
+ if(k==='mc'){const m=mInfo(S.mc);if(m&&S.mc!==m.code){S.mc=m.code;e.target.value=m.code;save();render()}}
+  if(k!=='mc'||S.mc.trim().length>=6)pushHist(k,k==='who'?whoTxt():S[k]);
  setTimeout(()=>{$('ac-'+k).style.display='none'},250)});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.ac'))e.preventDefault()});
 
@@ -676,7 +703,7 @@ document.addEventListener('click',e=>{const t=e.target;let el;
   if(a==='html')run('⏳ Đang tạo file HTML...',exportHTML);
   if(a==='srvsave')saveServer();
   if(a==='srvlink')srvLink();
-  if(a==='auth'){if(CL.getSession()){CL.logout(false);authUI()}else CL.requireLogin()}
+  if(a==='auth'){if(CL.getSession()){if(confirm('Đăng xuất '+CL.userName()+'?'))CL.logout()}else CL.requireLogin()}
   if(a==='share')run('⏳ Đang tạo PDF để chia sẻ...',()=>exportPDF(1));
   if(a==='xlsx')run('⏳ Đang tạo Excel...',exportXLSX);
   if(a==='new')newRep();
@@ -806,9 +833,9 @@ async function exportXLSX(){
  const il=row(17);box(il,il,1,12,tr('before'),{v:'middle',indent:1});box(il,il,13,24,tr('after'),{v:'middle',indent:1});
  const top=r;for(let i=0;i<14;i++)row(15);box(top,top+13,1,12,'');box(top,top+13,13,24,'');row(6);
  tb('mats',42);tb('done',42);
- const ir=row(34.5);row(49.5);
+ const ir=row(46);row(49.5);
  const ic=(rr,c1,c2,l,v)=>box(rr,rr,c1,c2,{richText:[{text:l,font:F(GR)},{text:'\n'+v,font:F()}]},{v:'middle',indent:1});
- ic(ir,1,5,tr('mc'),S.mc);ic(ir,6,10,tr('start'),fdt(S.t1));ic(ir,11,16,tr('finish'),fdt(S.t2));
+ box(ir,ir,1,5,{richText:[{text:tr('mc'),font:F(GR)},{text:'\n'+S.mc,font:F()},...(mtxt(S.mc)?[{text:'\n'+mtxt(S.mc),font:{...F(GR),size:8}}]:[])]},{v:'middle',indent:1});ic(ir,6,10,tr('start'),fdt(S.t1));ic(ir,11,16,tr('finish'),fdt(S.t2));
  ic(ir+1,1,4,tr('stop'),stopTxt());ic(ir+1,5,12,tr('who'),whoTxt());ic(ir+1,13,16,tr('mp'),mpTxt());
  for(const [c1,c2,key,nm] of [[17,20,'sign',S.name],[21,24,'sign2',S.confirmer]]){
   box(ir,ir,c1,c2,{richText:[{text:tr(key),font:F(GR)}]},{h:'center',b:{bottom:undefined}});
@@ -844,14 +871,16 @@ async function exportXLSX(){
 }
 
 /* ---------- Supabase (gọi REST trực tiếp, chạy được khi không cần thư viện ngoài) ---------- */
-let CFG={url:'',key:''},VIEW=false;
-const sbOK=()=>!!(CFG.url&&CFG.key);
-async function sb(path,opt={}){const h={apikey:CFG.key,'Content-Type':'application/json',...(opt.headers||{})};if(/^eyJ/.test(CFG.key))h.Authorization='Bearer '+CFG.key;
- const r=await fetch(CFG.url+'/rest/v1/'+path,{...opt,headers:h}),tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
- if(!r.ok)throw new Error((j&&(j.message||j.hint||j.details))||('HTTP '+r.status));return j}
+let VIEW=false;
+const sbOK=()=>!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&!/YOUR-/.test(CFG.SUPABASE_URL));
 const payload=()=>{const c=JSON.parse(JSON.stringify(S));for(const k of ['id','updated','serverId','reportNo','dirty','srvTime'])delete c[k];return c};
 function applyRow(row){S=Object.assign(blank(),row.content||{});S.serverId=row.id;S.reportNo=row.reportno;S.id='s_'+row.id;S.srvTime=row.modifiedtime||row.createtime;S.dirty=false}
-async function fetchReport(id){const r=await sb('reports?id=eq.'+encodeURIComponent(id)+'&select=*');if(!r||!r[0])throw new Error('Không tìm thấy báo cáo "'+id+'"');return r[0]}
+const lt=v=>{if(!v)return'';const d=new Date(v);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+function legacyContent(r){return{date:r.report_date||'',name:r.reporter_name||'',mc:r.system_name||'',t1:lt(r.started_at),t2:lt(r.resolved_at),stopMan:r.stop_minutes==null?'':String(r.stop_minutes),subject:r.title||'',desc:r.description||'',action:r.resolution||'',mats:r.materials||'',done:r.completion||'',who:r.handlers||'',mp:r.manpower==null?'':String(r.manpower),confirmer:r.confirmer||''}}
+async function fetchReport(id){const{data,error}=await SB.from('incidents').select('*, rep:incident_reports(content)').eq('id',id).maybeSingle();
+ if(error)throw new Error(error.message);if(!data)throw new Error('Không tìm thấy báo cáo "'+id+'" hoặc bạn không có quyền xem');
+ const rep=Array.isArray(data.rep)?data.rep[0]:data.rep;
+ return{id:data.id,reportno:data.code,content:rep&&rep.content?rep.content:legacyContent(data),createtime:data.created_at,modifiedtime:data.updated_at,approval:data.approval,created_by:data.created_by}}
 const DPI=()=>+(ls('fjk_dpi')||96);
 async function shrink(src,sc,q){const i=await loadI(src),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*sc));c.height=Math.max(1,Math.round(i.height*sc));
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
@@ -878,44 +907,46 @@ function goFirst(){const k=$('chk').dataset.first,el=document.querySelector('[da
 async function saveServer(){
  if(busy)return;
  {const m=reqMissing();if(m.length){await flush();showMissing(m);return}}          // interlock: đủ thông tin mới gửi; vẫn lưu trên máy
- if(window.CL&&!CL.getSession()){if(confirm('Cần đăng nhập để lưu lên server.\nChuyển tới trang đăng nhập? (Báo cáo đang soạn vẫn được giữ trên máy.)')){await flush();CL.requireLogin()}return}
- if(!sbOK())return toast('Chưa cấu hình server: điền anonKey trong file config.json',5000);
+ if(!CL.getSession()){if(confirm('Cần đăng nhập để lưu lên server.\nChuyển tới trang đăng nhập? (Báo cáo đang soạn vẫn được giữ trên máy.)')){await flush();CL.requireLogin()}return}
+ if(!sbOK())return toast('Chưa cấu hình server: điền khóa Supabase trong incidents/config.js',5000);
  if(!S.name.trim())return toast('Hãy nhập "Người lập báo cáo" (mục 1) trước khi lưu lên server',4000);
  busy=true;toast('☁ Đang nén ảnh và lưu lên server...');
  try{
   if(stale().length)await ensureEN(true);
-  const body=await optimizedPayload(),MB=(JSON.stringify(body).length/1048576).toFixed(2),COLS='select=id,reportno,createtime,modifiedtime';   // chỉ lấy lại vài cột nhẹ
-  let row=null;
-  if(!S.serverId){
-   for(let i=0;i<3&&!row;i++){try{row=(await sb('reports?'+COLS,{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({reportno:'',content:body,createby:who()})}))[0]}
-    catch(e){if(!/already exists|duplicate/i.test(e.message)||i===2)throw e}}
-   const old=S.id;S.serverId=row.id;S.reportNo=row.reportno;S.id='s_'+row.id;ls('fjk_cur',S.id);await dbDel(old);
+  const body=await optimizedPayload(),MB=(JSON.stringify(body).length/1048576).toFixed(2);
+  const cols={title:S.subject.trim(),system_name:S.mc.trim(),description:S.desc.trim(),resolution:S.action.trim(),materials:S.mats.trim(),completion:S.done.trim(),
+   handlers:whoTxt(),manpower:S.mp===''?null:+S.mp,stop_minutes:stopMin(),confirmer:(S.confirmer||'').trim(),reporter_name:S.name.trim(),report_date:S.date||null,
+   started_at:S.t1?new Date(S.t1).toISOString():null,resolved_at:S.t2?new Date(S.t2).toISOString():null};
+  const{data,error}=await SB.rpc('save_incident_report',{p_id:S.serverId||null,p_cols:cols,p_content:body});
+  if(error)throw new Error(error.message);
+  const row=Array.isArray(data)?data[0]:data;if(!row)throw new Error('Máy chủ không trả về kết quả');
+  if(!S.serverId){const old=S.id;S.serverId=row.id;S.reportNo=row.code;S.id='s_'+row.id;ls('fjk_cur',S.id);await dbDel(old);
    try{history.replaceState(null,'','?edit='+row.id)}catch(e){}}
-  else{const r=await sb('reports?id=eq.'+encodeURIComponent(S.serverId)+'&'+COLS,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({content:body,modifiedby:who()})});
-   if(!r||!r.length)throw new Error('Không tìm thấy báo cáo trên server (id '+S.serverId+')');row=r[0]}
-  S.srvTime=row.modifiedtime||row.createtime;S.dirty=false;
-  await flush();render();toast('✅ Đã lưu lên server: '+S.reportNo+' ('+MB+' MB)',4500)}
+  else S.reportNo=row.code;
+  S.srvTime=row.updated_at||row.created_at;S.dirty=false;
+  await flush();render();toast('✅ Đã lưu lên server: '+S.reportNo+' ('+MB+' MB) · '+(row.approval==='approved'?'đã duyệt':'chờ duyệt'),4500)}
  catch(e){toast('❌ Không lưu được: '+e.message,6000)}
  busy=false}
 function srvLink(){if(!S.serverId)return toast('Hãy lưu lên server trước để có link',3500);copyTxt(location.href.split(/[?#]/)[0]+'?view='+S.serverId)}
 const QS=new URLSearchParams(location.search);
-function authUI(){const b=$('hmAuth');if(!b)return;if(!window.CL){b.style.display='none';return}const s=CL.getSession();b.textContent=s?'Đăng xuất ('+CL.userName()+')':'Đăng nhập'}
+function authUI(){const b=$('hmAuth');if(!b)return;const s=CL.getSession();b.textContent=s?('👤 '+(CL.userName().trim().split(/\s+/).pop()||'')):'Đăng nhập';b.title=s?('Đăng xuất '+CL.userName()):'Đăng nhập'}
 addEventListener('storage',authUI);
 const fitBox=(w,h,bw,bh)=>{const s=Math.min(bw/w,bh/h);return[Math.round(w*s),Math.round(h*s)]};
 const rd=b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
 async function loadAssets(){const bad=[];
- try{const r=await fetch('config.json',{cache:'no-cache'});if(r.ok){const j=await r.json();CFG.url=(j.supabaseUrl||'').replace(/\/+$/,'');CFG.key=(j.anonKey||'').trim()}}catch(e){}
  try{const r=await fetch('logo.png',{cache:'no-cache'});if(!r.ok)throw 0;LOGO=await rd(await r.blob());
   const i=await loadI(LOGO);LOGO_R=i.width/i.height;const[w,h]=fitBox(i.width,i.height,130,34),g=$('logoimg');g.style.width=w+'px';g.style.height=h+'px';g.src=LOGO}
  catch(e){LOGO=null;bad.push('logo.png');$('logoimg').src='logo.png'}
- try{const r=await fetch('machine-code-list.txt',{cache:'no-cache'});if(!r.ok)throw 0;
-  MC=[...new Set((await r.text()).replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean))]}
- catch(e){bad.push('machine-code-list.txt')}
- if(bad.length)toast('Không tải được: '+bad.join(', ')+'. Hãy mở trang bằng web server (http/https), không mở trực tiếp file.',7000)}
-(async()=>{DB=await idb();
+  try{const r=await fetch('../data/machine-list.csv',{cache:'no-cache'});if(!r.ok)throw 0;
+   const rows=parseCSV(await r.text());rows.shift();MC=[];MCI=new Map();
+   rows.forEach(x=>{const c=(x[0]||'').trim();if(c&&!MCI.has(c.toUpperCase())){MCI.set(c.toUpperCase(),{code:c,name:(x[1]||'').trim(),section:(x[2]||'').trim()});MC.push(c)}})}
+  catch(e){bad.push('data/machine-list.csv')}
+ if(bad.length)toast('Không tải được: '+bad.join(', ')+'. Hãy mở trang bằng web server (http/https), không mở trực tiếp file.',7000);
+ try{render()}catch(e){}}
+(async()=>{DB=await idb();await CL.init();
  const qv=QS.get('view'),qe=QS.get('edit');
- if(qv){VIEW=true;          // chế độ xem: dựng lại đúng như file HTML tải về
-  try{await loadAssets();if(!sbOK())throw new Error('Chưa cấu hình server (config.json)');
+ if(qv){if(!CL.requireLogin())return;VIEW=true;          // chế độ xem: dựng lại đúng như file HTML tải về
+  try{await loadAssets();if(!sbOK())throw new Error('Chưa cấu hình server (incidents/config.js)');
    applyRow(await fetchReport(qv));fill();setTab('prev');render();await new Promise(r=>setTimeout(r,300));
    const r=await buildViewHTML();
    if(window.self!==window.top)location.replace(URL.createObjectURL(new Blob([r.html],{type:'text/html;charset=utf-8'})));   // trong khung (iframe): chuyển sang tài liệu mới, tránh ghi đè tài liệu đang mở
@@ -924,8 +955,10 @@ async function loadAssets(){const bad=[];
   return}
  let fromServer=false;
  if(qe){if(window.CL&&!CL.requireLogin())return;await loadAssets();
-  try{if(!sbOK())throw new Error('Chưa cấu hình server (config.json)');
-   const row=await fetchReport(qe),loc=await dbGet('s_'+row.id),stime=row.modifiedtime||row.createtime;
+  try{if(!sbOK())throw new Error('Chưa cấu hình server (incidents/config.js)');
+   const row=await fetchReport(qe);
+    if(!(CL.isAdmin()||(row.created_by===CL.uid()&&['pending','rejected'].includes(row.approval)))){toast('Báo cáo đã được duyệt nên không sửa được, đang mở bản xem.',3500);setTimeout(()=>location.replace('?view='+qe),900);return}
+    const loc=await dbGet('s_'+row.id),stime=row.modifiedtime||row.createtime;
    if(loc&&loc.dirty){const moved=loc.srvTime&&loc.srvTime!==stime;
     if(confirm((moved?'Báo cáo trên server đã được sửa kể từ lần bạn mở trước, và trên máy còn thay đổi chưa lưu lên server.':'Trên máy còn thay đổi chưa lưu lên server.')+'\nOK = dùng bản trên máy, Cancel = dùng bản trên server.')){S=Object.assign(blank(),loc);S.serverId=row.id;S.reportNo=row.reportno}
     else applyRow(row)}

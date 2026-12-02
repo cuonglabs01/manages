@@ -207,3 +207,40 @@ alter table public.incidents alter column code drop default;
 drop trigger if exists incidents_assign_code on public.incidents;
 create trigger incidents_assign_code before insert on public.incidents
   for each row execute function public.assign_incident_code();
+
+-- ============================================================
+-- Cập nhật: trường theo mẫu "Báo cáo kỹ thuật" + bảng lưu nội dung báo cáo
+-- (Đã áp dụng trên Supabase qua migration incident_report_template_fields)
+-- ============================================================
+alter table public.incidents
+  add column if not exists report_date date not null default ((now() at time zone 'Asia/Ho_Chi_Minh')::date),
+  add column if not exists reporter_name text,
+  add column if not exists materials text,
+  add column if not exists completion text,
+  add column if not exists handlers text,
+  add column if not exists manpower numeric,
+  add column if not exists stop_minutes int,
+  add column if not exists confirmer text;
+alter table public.incidents
+  drop column if exists severity, drop column if exists category,
+  drop column if exists root_cause, drop column if exists detected_at;
+
+create table if not exists public.incident_reports (
+  incident_id uuid primary key references public.incidents(id) on delete cascade,
+  content jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.incident_reports enable row level security;
+create policy rep_select on public.incident_reports for select to authenticated
+  using (exists (select 1 from public.incidents i where i.id = incident_id));
+create policy rep_insert on public.incident_reports for insert to authenticated
+  with check (exists (select 1 from public.incidents i where i.id = incident_id
+    and (public.is_admin() or (i.created_by = (select auth.uid()) and i.approval in ('pending','rejected')))));
+create policy rep_update on public.incident_reports for update to authenticated
+  using (exists (select 1 from public.incidents i where i.id = incident_id
+    and (public.is_admin() or (i.created_by = (select auth.uid()) and i.approval in ('pending','rejected')))))
+  with check (exists (select 1 from public.incidents i where i.id = incident_id
+    and (public.is_admin() or (i.created_by = (select auth.uid()) and i.approval in ('pending','rejected')))));
+create trigger reports_touch before update on public.incident_reports
+  for each row execute function public.touch_updated_at();
+-- Hàm public.save_incident_report(p_id, p_cols, p_content): xem migration trên Supabase (tạo/sửa báo cáo trong một giao dịch).
