@@ -1,4 +1,5 @@
 /* Dùng chung cho mọi trang: kết nối Supabase, xác thực, điều hướng, tiện ích, MTTR/MTBF */
+try { const t0 = localStorage.getItem('theme'); if (t0 === 'dark' || t0 === 'light') document.documentElement.dataset.theme = t0; } catch (e) {}
 const CFG = window.CFG;
 const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 const $ = (s, r = document) => r.querySelector(s);
@@ -33,6 +34,7 @@ function toast(msg) {
 function applyTheme(t) {
   if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
+  try { if (t === 'dark' || t === 'light') localStorage.setItem('theme', t); else localStorage.removeItem('theme'); } catch (e) {}
 }
 
 function configBanner() {
@@ -46,7 +48,21 @@ function configBanner() {
   return false;
 }
 
+function pageKey() {
+  const f = location.pathname.split('/').pop() || 'index.html';
+  if (f === 'index.html') return 'index';
+  if (f === 'incident-form.html') return qs('id') ? 'list' : 'new';
+  if (f === 'incidents.html' || f === 'incident-detail.html') return 'list';
+  if (f === 'approvals.html') return 'approvals';
+  if (f === 'profile.html') return 'profile';
+  return '';
+}
+
 function renderNav(profile, active) {
+  const shell = $('.shell');
+  if (!shell) return;
+  const old = $('.side'); if (old) old.remove();
+  active = active || pageKey();
   const items = [
     ['index.html', 'Tổng quan', 'index'],
     ['incidents.html', 'Danh sách sự cố', 'list'],
@@ -60,12 +76,18 @@ function renderNav(profile, active) {
   el.innerHTML = `<div class="brand">Quản lý sự cố</div>` +
     items.map(([h, t, k]) => `<a href="${h}" class="${k === active ? 'on' : ''}">${t}</a>`).join('') +
     `<a href="../">Về trang Manages</a>
-     <div class="who"><b>${esc(profile.full_name || profile.email || 'Người dùng')}</b>${profile.role === 'admin' ? 'Quản trị viên' : 'Nhân viên'}
+     <div class="who"><b>${esc(profile.full_name || profile.email || '')}</b>${profile.role === 'admin' ? 'Quản trị viên' : profile.role ? 'Nhân viên' : ''}
      <button id="signout" type="button">Đăng xuất</button></div>`;
-  const shell = $('.shell');
   shell.prepend(el);
-  $('#signout').onclick = async () => { await sb.auth.signOut(); location.href = 'signin.html'; };
+  $('#signout').onclick = async () => { try { localStorage.removeItem('navp'); } catch (e) {} await sb.auth.signOut(); location.href = 'signin.html'; };
 }
+
+/* Vẽ menu ngay khi trang tải, dùng thông tin đã lưu lần trước, để nội dung không bị giật */
+document.addEventListener('DOMContentLoaded', () => {
+  if (!$('.shell') || $('.side')) return;
+  let c = null; try { c = JSON.parse(localStorage.getItem('navp') || 'null'); } catch (e) {}
+  renderNav(c ? { full_name: c.n, role: c.r } : { role: 'staff' }, pageKey());
+});
 
 async function requireAuth(opts = {}) {
   if (configBanner()) return never();
@@ -79,6 +101,7 @@ async function requireAuth(opts = {}) {
   if (opts.admin && profile.role !== 'admin') { location.href = 'index.html'; return never(); }
   profile.settings = profile.settings || {};
   applyTheme(profile.settings.theme);
+  try { localStorage.setItem('navp', JSON.stringify({ n: profile.full_name || profile.email || '', r: profile.role })); } catch (e) {}
   renderNav(profile, opts.active);
   return { user: session.user, profile };
 }

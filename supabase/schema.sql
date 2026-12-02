@@ -176,3 +176,34 @@ create policy "incident files delete" on storage.objects for delete to authentic
 
 -- 6. Cấp quyền admin cho tài khoản đầu tiên (sửa email rồi chạy sau khi đã đăng ký):
 -- update public.profiles set role = 'admin' where email = 'ban@congty.com';
+
+-- ============================================================
+-- Cập nhật: mã sự cố dạng PLE-<năm>-<tháng>-<số thứ tự 4 chữ số>, số tăng dần và về 0001 mỗi 1/1
+-- (Đã áp dụng trên Supabase qua migration incident_code_ple_format)
+-- ============================================================
+create table if not exists public.incident_counters (
+  year int primary key,
+  last_value int not null default 0
+);
+alter table public.incident_counters enable row level security;
+revoke all on public.incident_counters from anon, authenticated;
+
+create or replace function public.assign_incident_code() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  ts timestamp := now() at time zone 'Asia/Ho_Chi_Minh';
+  y int := extract(year from ts)::int;
+  n int;
+begin
+  insert into public.incident_counters as c (year, last_value) values (y, 1)
+  on conflict (year) do update set last_value = c.last_value + 1
+  returning c.last_value into n;
+  new.code := 'PLE-' || y || '-' || to_char(ts, 'MM') || '-' || lpad(n::text, 4, '0');
+  return new;
+end $$;
+revoke execute on function public.assign_incident_code() from anon, authenticated, public;
+
+alter table public.incidents alter column code drop default;
+drop trigger if exists incidents_assign_code on public.incidents;
+create trigger incidents_assign_code before insert on public.incidents
+  for each row execute function public.assign_incident_code();

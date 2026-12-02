@@ -28,7 +28,9 @@ h1{font-size:1.6rem;margin:0 0 .25rem;font-weight:600;letter-spacing:-.01em}
 h2{font-size:1.05rem;margin:0 0 .75rem;font-weight:600}
 a{color:var(--accent)}
 .muted{color:var(--muted);font-size:.9rem}
-.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh;background:linear-gradient(90deg,var(--side) 0,var(--side) 230px,var(--bg) 230px)}
+.shell>.side{grid-column:1;grid-row:1}
+.shell>main.wrap{grid-column:2;grid-row:1}
 .side{background:var(--side);color:var(--side-ink);padding:1.25rem 1rem;display:flex;flex-direction:column;gap:.25rem;position:sticky;top:0;height:100vh}
 .side .brand{font-weight:600;font-size:1.05rem;color:#fff;margin-bottom:1rem;padding:0 .5rem}
 .side a{color:var(--side-ink);text-decoration:none;padding:.5rem .6rem;border-radius:var(--radius);display:block}
@@ -97,7 +99,8 @@ tbody tr.click:hover{background:var(--bg)}
 .auth h1{margin-bottom:1rem}
 .auth form>div{margin-bottom:.85rem}
 @media (max-width:860px){
-  .shell{grid-template-columns:1fr}
+  .shell{grid-template-columns:1fr;background:var(--bg)}
+  .shell>.side,.shell>main.wrap{grid-column:1;grid-row:auto}
   .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
   .side .brand{width:100%;margin-bottom:.25rem}
   .side .who{margin-top:0;border:0;width:100%}
