@@ -28,6 +28,7 @@ async function remove() {
   location.href = 'incidents.html';
 }
 async function load() {
+  await loadMachines();
   const { data, error } = await sb.from('incidents').select('*, creator:profiles!created_by(full_name,department), reviewer:profiles!reviewed_by(full_name)').eq('id', id).single();
   if (error || !data) { $('#body').innerHTML = '<div class="notice">Không tìm thấy sự cố hoặc bạn không có quyền xem.</div>'; return; }
   inc = data;
@@ -44,7 +45,7 @@ async function load() {
   ${inc.approval === 'rejected' ? `<div class="notice">Báo cáo bị từ chối: ${esc(inc.review_note || 'không có ghi chú')}${mine ? ' Hãy chỉnh sửa và gửi lại.' : ''}</div>` : ''}
   <section class="card"><dl class="dl">
     <dt>Tình trạng</dt><dd>${stateBadge(inc)} ${apprBadge(inc.approval)} ${sevBadge(inc.severity)}</dd>
-    <dt>Hệ thống</dt><dd>${esc(inc.system_name)}</dd><dt>Phân loại</dt><dd>${esc(inc.category || '—')}</dd>
+    <dt>Mã máy</dt><dd>${esc(inc.system_name)}</dd><dt>Tên máy</dt><dd>${esc(mInfo(inc.system_name)?.name || '—')}</dd><dt>Bộ phận</dt><dd>${esc(mInfo(inc.system_name)?.section || '—')}</dd><dt>Phân loại</dt><dd>${esc(inc.category || '—')}</dd>
     <dt>Bắt đầu hỏng</dt><dd>${fmt(inc.started_at)}</dd><dt>Phát hiện</dt><dd>${fmt(inc.detected_at)}${inc.detected_at ? ` (sau ${fmtDur(hoursBetween(inc.started_at, inc.detected_at))})` : ''}</dd>
     <dt>Khắc phục xong</dt><dd>${fmt(inc.resolved_at)}</dd>
     <dt>Thời gian khắc phục</dt><dd>${inc.resolved_at ? fmtDur(hoursBetween(inc.started_at, inc.resolved_at)) : 'Đang tồn ' + fmtDur(hoursBetween(inc.started_at, new Date()))}</dd>

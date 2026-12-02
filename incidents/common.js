@@ -133,6 +133,41 @@ function computeMetrics(rows) {
   return { mttr: avg(done.map(r => hoursBetween(r.started_at, r.resolved_at))), mtbf: avg(allGaps), systems, resolvedCount: done.length };
 }
 
+/* Danh sách máy: ../data/machine-list.csv (cột: Machine code, Machine name, Section) */
+let _machines = null;
+function parseCSV(t) {
+  t = t.replace(/^\uFEFF/, ''); const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x.trim() !== '')) rows.push(row); row = []; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); if (row.some(x => x.trim() !== '')) rows.push(row); }
+  return rows;
+}
+async function loadMachines() {
+  if (_machines) return _machines;
+  _machines = { list: [], byCode: new Map(), sections: [] };
+  try {
+    const res = await fetch('../data/machine-list.csv', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    const rows = parseCSV(await res.text());
+    const h = rows.shift().map(x => x.trim().toLowerCase());
+    const ic = Math.max(0, h.indexOf('machine code')), inm = h.indexOf('machine name') < 0 ? 1 : h.indexOf('machine name'), isc = h.indexOf('section') < 0 ? 2 : h.indexOf('section');
+    rows.forEach(r => {
+      const m = { code: (r[ic] || '').trim(), name: (r[inm] || '').trim(), section: (r[isc] || '').trim() };
+      if (m.code && !_machines.byCode.has(m.code.toUpperCase())) { _machines.list.push(m); _machines.byCode.set(m.code.toUpperCase(), m); }
+    });
+    _machines.sections = [...new Set(_machines.list.map(m => m.section).filter(Boolean))].sort();
+  } catch (e) { console.warn('Không đọc được data/machine-list.csv', e); }
+  return _machines;
+}
+const mInfo = code => _machines ? _machines.byCode.get(String(code || '').trim().toUpperCase()) : undefined;
+const machLabel = code => { const m = mInfo(code); return m ? `${code} — ${m.name}` : code; };
+
 async function signedUrl(path) {
   const { data, error } = await sb.storage.from(CFG.BUCKET).createSignedUrl(path, 600);
   return error ? null : data.signedUrl;

@@ -12,7 +12,7 @@
 <form id="f" novalidate>
 <section class="card"><div class="form-grid">
   <div class="full"><label for="title">Tiêu đề *</label><input id="title" required maxlength="200"></div>
-  <div><label for="system">Thiết bị / hệ thống *</label><input id="system" list="sysl" required><datalist id="sysl"></datalist></div>
+  <div><label for="system">Mã máy *</label><input id="system" list="sysl" required autocomplete="off" placeholder="Gõ mã hoặc tên máy"><datalist id="sysl"></datalist><div class="muted" id="minfo" aria-live="polite"></div></div>
   <div><label for="category">Phân loại</label><input id="category" list="catl" placeholder="Điện, cơ khí, mạng, phần mềm..."><datalist id="catl"><option value="Điện"><option value="Cơ khí"><option value="Mạng"><option value="Phần mềm"><option value="Khác"></datalist></div>
   <div><label for="severity">Mức độ *</label><select id="severity"><option value="low">Thấp</option><option value="medium" selected>Trung bình</option><option value="high">Cao</option><option value="critical">Nghiêm trọng</option></select></div>
   <div></div>
@@ -41,6 +41,18 @@ function fill(r) {
   $('#severity').value = r.severity; $('#started').value = toInput(r.started_at); $('#detected').value = toInput(r.detected_at);
   $('#resolved').value = toInput(r.resolved_at); $('#description').value = r.description || '';
   $('#root_cause').value = r.root_cause || ''; $('#resolution').value = r.resolution || '';
+}
+function updateInfo() {
+  const v = $('#system').value.trim(), m = mInfo(v);
+  $('#minfo').innerHTML = !v ? '' : m ? `Tên máy: <b>${esc(m.name)}</b> · Bộ phận: <b>${esc(m.section)}</b>`
+    : 'Mã này chưa có trong danh sách máy (data/machine-list.csv). Báo cáo vẫn lưu theo mã bạn nhập.';
+}
+async function normalizeSystem() {
+  const el = $('#system'), v = el.value.trim(); if (!v) return updateInfo();
+  const mc = await loadMachines(), m = mInfo(v);
+  if (m) el.value = m.code;
+  else { const n = mc.list.find(x => x.name.toLowerCase() === v.toLowerCase()); if (n) el.value = n.code; }
+  updateInfo();
 }
 async function loadAtt() {
   if (!id) return;
@@ -114,7 +126,9 @@ $('#f').onsubmit = async e => {
 (async () => {
   ctx = await requireAuth({ active: id ? 'list' : 'new' });
   const { data: names } = await sb.from('incidents').select('system_name').limit(5000);
-  $('#sysl').innerHTML = [...new Set((names || []).map(n => n.system_name))].sort().map(n => `<option value="${esc(n)}">`).join('');
+  const mc = await loadMachines();
+  const extra = [...new Set((names || []).map(n => n.system_name))].filter(n => !mInfo(n)).sort();
+  $('#sysl').innerHTML = mc.list.map(m => `<option value="${esc(m.code)}" label="${esc(m.name + ' · ' + m.section)}">`).join('') + extra.map(n => `<option value="${esc(n)}">`).join('');
   if (id) {
     const { data, error } = await sb.from('incidents').select('*').eq('id', id).single();
     if (error || !data) { $('#f').hidden = true; $('#lock').innerHTML = '<div class="notice">Không tìm thấy sự cố hoặc bạn không có quyền xem.</div>'; return; }
@@ -122,13 +136,15 @@ $('#f').onsubmit = async e => {
     if (!canEdit(inc)) { $('#f').hidden = true; $('#lock').innerHTML = `<div class="notice">Báo cáo đã được duyệt nên không sửa được. <a href="incident-detail.html?id=${id}">Xem chi tiết</a></div>`; return; }
     $('#h').textContent = 'Chỉnh sửa ' + inc.code; $('#save').textContent = 'Lưu thay đổi';
     $('#sub').textContent = ctx.profile.role === 'admin' ? 'Quản trị viên sửa không làm đổi trạng thái duyệt.' : 'Sau khi lưu, báo cáo quay về trạng thái chờ duyệt.';
-    fill(inc); await loadAtt();
+    fill(inc); updateInfo(); await loadAtt();
   } else {
     const st = ctx.profile.settings; $('#started').value = toInput(new Date());
     if (st.default_severity) $('#severity').value = st.default_severity;
     if (st.default_system) $('#system').value = st.default_system;
     if (ctx.profile.role === 'admin') $('#sub').textContent = 'Báo cáo do quản trị viên tạo được duyệt ngay.';
   }
-  $('#system').addEventListener('change', suggest); suggest();
+  $('#system').addEventListener('input', updateInfo);
+  $('#system').addEventListener('change', async () => { await normalizeSystem(); suggest(); });
+  updateInfo(); suggest();
 })();
 </script></body></html>
