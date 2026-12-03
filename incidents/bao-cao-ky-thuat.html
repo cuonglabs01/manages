@@ -208,7 +208,7 @@ const $=id=>document.getElementById(id), MAX=6;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fd=s=>s?s.split('-').reverse().join('-'):'';
-const blank=()=>({id:'r'+Date.now(),date:today(),name:(window.CL&&CL.getSession()&&CL.userName())||ls('fjk_name')||'',mc:'',t1:'',t2:'',stopMan:'',who:'',mp:'',sig:ls('fjk_sig')||'',sig2:'',confirmer:'',serverId:'',reportNo:'',dirty:false,srvTime:'',lang:ls('fjk_lang')||'vi',en:{},enSrc:{},fs:12,subject:'',desc:'',action:'',mats:'',done:'',before:[],after:[],lay:{before:'auto',after:'auto'},fit:{before:'cover',after:'cover'}});
+const blank=()=>({id:'r'+Date.now(),date:today(),name:(window.CL&&CL.getSession()&&CL.userName())||ls('fjk_name')||'',mc:'',t1:'',t2:'',stopMan:'',who:'',mp:'',sig:ls('fjk_sig')||'',sig2:'',confirmer:'',serverId:'',reportNo:'',dirty:false,srvTime:'',lang:ls('fjk_lang')||'vi',en:{},enSrc:{},fs:12,subject:'',desc:'',action:'',mats:'',parts:[],noParts:false,done:'',before:[],after:[],lay:{before:'auto',after:'auto'},fit:{before:'cover',after:'cover'}});
 let S=blank(), busy=false, side0='before', tab='form';
 
 
@@ -383,11 +383,61 @@ for(const k of ['subject','desc','action','mats','done'])GD[k]+=' Mẫu format: 
 const guide=k=>`<div class="guide">${GD[k]}</div>`;
 const card=(n,t,b,m)=>`<div class="cardx"><h2><span><i>${n}.</i>${t}</span>${m?`<button class="dots" data-more="${m}" title="Tùy chọn, gợi ý và hướng dẫn">⋮</button>`:''}</h2>${b}</div>`;
 const fld=(k,l,ty='text',ph='')=>{const ac=/^(mc|name|who|confirmer)$/.test(k);return `<label class="form-label mb-1 mt-2">${l}</label>`+(ac?'<div class="position-relative">':'')+`<input type="${ty}" class="form-control" data-k="${k}" placeholder="${ph}"${ac?` data-ac="${k}" autocomplete="off"`:''}>`+(ac?`<div class="ac" id="ac-${k}"></div></div>`:'')};
+/* ===== Linh kiện: chọn từ danh mục, tính chi phí, tự tạo nội dung mục "Vật tư & Nguyên liệu" ===== */
+let PARTS=[],PI=new Map();
+const fmtVND=n=>Math.round(+n||0).toLocaleString('vi-VN')+' đ';
+const validP=p=>p&&p.name&&+p.qty>0;
+function dlFill(){const dl=$('partsdl');if(dl)dl.innerHTML=PARTS.map(p=>`<option value="${esc(p.code)}" label="${esc(p.name+' · '+fmtVND(p.unit_price)+'/'+p.unit)}">`).join('')}
+function setParts(list){PARTS=(list||[]).map(p=>({...p,unit_price:+p.unit_price||0}));PI=new Map();PARTS.forEach(p=>{PI.set(p.code.toUpperCase(),p);PI.set(p.name.toLowerCase(),p)});dlFill()}
+function partsText(){const L=(S.parts||[]).filter(validP).map(p=>`${p.name}${p.code&&!p.custom?` (${p.code})`:''} – ${+p.qty}${p.unit?' '+p.unit:''}`);return L.length?L.join('\n'):(S.noParts?'Không sử dụng vật tư':'')}
+const partsTotal=()=>(S.parts||[]).filter(validP).reduce((a,p)=>a+(+p.qty)*(+p.price||0),0);
+function pinfo(p){if(!p.name)return'';const t=validP(p)?' → <b>'+fmtVND(+p.qty*(+p.price||0))+'</b>':'';
+ return p.custom?'Ngoài danh mục: nhập đơn vị và đơn giá nếu biết'+t:esc(p.name)+' · '+esc(p.unit)+' · '+fmtVND(p.price)+t}
+function plineHTML(p,i){return `<div class="border rounded p-2 mb-2" data-pl="${i}"><div class="d-flex gap-2">
+ <input list="partsdl" class="form-control" data-pn value="${esc(p.custom?p.name:(p.code||p.name))}" placeholder="Gõ mã hoặc tên linh kiện" autocomplete="off">
+ <input type="number" min="0" step="any" inputmode="decimal" class="form-control" style="max-width:92px" data-pq value="${p.qty===''?'':+p.qty}" placeholder="SL">
+ <button class="btn btn-outline-danger" data-pdel="${i}" type="button" aria-label="Xóa dòng">✕</button></div>
+ <div class="small text-muted mt-1" data-pinfo>${pinfo(p)}</div>
+ ${p.custom&&p.name?`<div class="d-flex gap-2 mt-1"><input class="form-control" data-pu placeholder="Đơn vị" value="${esc(p.unit||'')}" style="max-width:110px"><input type="number" min="0" step="any" class="form-control" data-pp placeholder="Đơn giá (đ)" value="${p.price?+p.price:''}"></div>`:''}</div>`}
+function renderParts(){if(!$('plist'))return;S.parts=S.parts||[];
+ $('plist').innerHTML=S.parts.map(plineHTML).join('');dlFill();
+ const has=S.parts.length>0,chk=document.querySelector('[data-noparts]');
+ if(chk){chk.checked=!!S.noParts&&!S.parts.some(validP);chk.disabled=S.parts.some(validP)}
+ const ta=document.querySelector('[data-k="mats"]');if(ta)ta.readOnly=has||!!S.noParts;
+ const t=partsTotal();$('ptotal').innerHTML=has?('Tổng chi phí linh kiện: <b>'+fmtVND(t)+'</b>'):''}
+function syncMats(){if(S.parts&&S.parts.some(validP))S.noParts=false;
+ if((S.parts&&S.parts.length)||S.noParts){S.mats=partsText();const ta=document.querySelector('[data-k="mats"]');if(ta){ta.value=S.mats;ta.readOnly=true}}
+ else{const ta=document.querySelector('[data-k="mats"]');if(ta)ta.readOnly=false}
+ const t=partsTotal(),el=$('ptotal');if(el)el.innerHTML=(S.parts||[]).length?('Tổng chi phí linh kiện: <b>'+fmtVND(t)+'</b>'):'';
+ const chk=document.querySelector('[data-noparts]');if(chk){chk.checked=!!S.noParts&&!S.parts.some(validP);chk.disabled=S.parts.some(validP)}
+ save();render()}
+function partsCard(n){const c=textCard(n,'mats'),k='<textarea class="form-control" rows="3" data-k="mats"';
+ if(!c.includes(k))return c;
+ return c.replace(k,`<datalist id="partsdl"></datalist><div id="plist"></div>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><button class="btn btn-outline-primary btn-sm" data-padd type="button">＋ Thêm linh kiện</button>
+  <label class="small ms-auto"><input type="checkbox" data-noparts> Không sử dụng vật tư</label></div>
+  <div class="small mb-2" id="ptotal"></div><textarea class="form-control" rows="3" data-k="mats"`)}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-padd]')){S.parts=S.parts||[];S.parts.push({pid:null,code:'',name:'',unit:'',qty:1,price:0,custom:false});renderParts();syncMats();
+  const a=document.querySelectorAll('[data-pn]');if(a.length)a[a.length-1].focus();return}
+ const d=e.target.closest('[data-pdel]');if(d){S.parts.splice(+d.dataset.pdel,1);renderParts();syncMats()}});
+document.addEventListener('input',e=>{const t=e.target,row=t.closest&&t.closest('[data-pl]');if(!row)return;const p=S.parts[+row.dataset.pl];if(!p)return;
+ if(t.matches('[data-pq]'))p.qty=t.value===''?'':+t.value;else if(t.matches('[data-pu]'))p.unit=t.value;else if(t.matches('[data-pp]'))p.price=+t.value||0;else return;
+ row.querySelector('[data-pinfo]').innerHTML=pinfo(p);syncMats()});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.matches&&t.matches('[data-noparts]')){S.noParts=t.checked;syncMats();return}
+ const row=t.closest&&t.closest('[data-pl]');if(!row||!t.matches('[data-pn]'))return;const p=S.parts[+row.dataset.pl];if(!p)return;
+ const v=t.value.trim(),m=PI.get(v.toUpperCase())||PI.get(v.toLowerCase());
+ if(m)Object.assign(p,{pid:m.id,code:m.code,name:m.name,unit:m.unit,price:+m.unit_price,custom:false});
+ else if(v)Object.assign(p,{pid:null,code:'',name:v,custom:true,unit:p.custom?p.unit:'',price:p.custom?p.price:0});
+ else Object.assign(p,{pid:null,code:'',name:'',unit:'',price:0,custom:false});
+ renderParts();syncMats()});
+
 const bl='<div class="mt-2 p-2 rounded" style="background:#eef5ff">';
 $('pane-form').innerHTML=
  card(1,'Thông tin chung',`<label class="form-label mb-1">Ngày lập báo cáo</label><input type="date" class="form-control" data-k="date">`+fld('name','Người lập báo cáo','text','Họ và tên')+fld('mc','Mã số máy','text','Gõ để tìm hoặc tự nhập')+'<div class="small text-muted mt-1" id="mcinfo"></div>'+`<div class="d-none" id="mo-code">${bl}Mã số báo cáo: <b id="codeshow"></b></div><label class="form-label mb-1 mt-2 small">Cỡ chữ nội dung báo cáo</label><select class="form-select" data-fs><option value="12">12 pt (chuẩn)</option><option value="11">11 pt (nhiều chữ hơn)</option><option value="10">10 pt (nhiều nhất)</option></select><label class="form-label mb-1 mt-2 small">Chất lượng ảnh khi lưu lên server</label><select class="form-select" data-dpi><option value="96">96 dpi – nhẹ nhất (đề xuất)</option><option value="150">150 dpi – nét hơn</option><option value="200">200 dpi – nét cao</option><option value="0">Giữ nguyên chất lượng gốc</option></select>${guide('info')}</div>`,'mo-code')+
  card(2,'Thời gian',fld('t1','Ngày - giờ bắt đầu','datetime-local')+fld('t2','Ngày - giờ hoàn thành','datetime-local')+`<div class="warn" id="w-t">⚠ Giờ hoàn thành đang sớm hơn giờ bắt đầu.</div><div class="d-none" id="mo-stop">${bl}Thời gian stop: <b id="stopshow"></b></div><label class="form-label mb-1 mt-2 small">Tự nhập thời gian stop (phút), để trống = tự tính</label><input type="number" min="0" class="form-control" data-k="stopMan">${guide('time')}</div>`,'mo-stop')+
- textCard(3,'subject')+textCard(4,'desc')+textCard(5,'action')+imgCard(6,'before')+imgCard(7,'after')+textCard(8,'mats')+textCard(9,'done')+
+ textCard(3,'subject')+textCard(4,'desc')+textCard(5,'action')+imgCard(6,'before')+imgCard(7,'after')+partsCard(8)+textCard(9,'done')+
  card(10,'Nhân sự',fld('who','Người xử lý (ngăn cách bằng dấu phẩy)','text','Ví dụ: Cường, Nam, Hải')+`<label class="form-label mb-1 mt-2">Tổng manpower (giờ)</label><div class="input-group"><input type="number" min="0" step="0.5" class="form-control" data-k="mp" placeholder="Số người × số giờ. VD: 3×2 = 6"><button class="btn btn-outline-primary" data-act="mpcalc" title="Số người × thời gian từ bắt đầu đến hoàn thành">🧮 Tự tính</button></div><div class="d-none" id="mo-who">${guide('who')}</div>`,'mo-who')+
  sigCard(11,'sig','Người lập ký tên',true)+sigCard(12,'sig2','Người xác nhận ký tên',false);
 const SYM=[
@@ -407,6 +457,7 @@ $('pane-form').insertAdjacentHTML('beforeend',card(13,'Ký tự đặc biệt',
  `<div class="d-none" id="mo-sym"><div class="guide">Chọn nhóm ở hàng trên (vuốt ngang để xem thêm nhóm), rồi bấm vào ký tự để sao chép. Sau đó dán (Ctrl+V, hoặc chạm giữ ô nhập và chọn Dán) vào ô bạn cần, trong ứng dụng này hoặc ở nơi khác. Ký tự ghép như mΩ, µA đã gộp sẵn. Trên máy tính, rê chuột vào ký tự để xem tên. Một số ký tự (✓ ✗ ⚠ ★) có thể hiển thị khác nhau tùy font của máy.</div></div>`,'mo-sym'));
 symTab(0);
 
+{const f0=fill;fill=function(){f0.apply(this,arguments);renderParts()}}
 function fillEN(){document.querySelectorAll('[data-en]').forEach(e=>e.value=S.en[e.dataset.en]||'')}
 function fill(){fillEN();document.querySelectorAll('[data-fs]').forEach(e=>e.value=S.fs||12);document.querySelectorAll('[data-dpi]').forEach(e=>e.value=ls('fjk_dpi')||'96');document.querySelectorAll('[data-k]').forEach(e=>e.value=S[e.dataset.k]||'');
  document.querySelectorAll('[data-lay]').forEach(e=>e.value=S.lay[e.dataset.lay]);
@@ -877,10 +928,32 @@ const payload=()=>{const c=JSON.parse(JSON.stringify(S));for(const k of ['id','u
 function applyRow(row){S=Object.assign(blank(),row.content||{});S.serverId=row.id;S.reportNo=row.reportno;S.id='s_'+row.id;S.srvTime=row.modifiedtime||row.createtime;S.dirty=false}
 const lt=v=>{if(!v)return'';const d=new Date(v);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 function legacyContent(r){return{date:r.report_date||'',name:r.reporter_name||'',mc:r.system_name||'',t1:lt(r.started_at),t2:lt(r.resolved_at),stopMan:r.stop_minutes==null?'':String(r.stop_minutes),subject:r.title||'',desc:r.description||'',action:r.resolution||'',mats:r.materials||'',done:r.completion||'',who:r.handlers||'',mp:r.manpower==null?'':String(r.manpower),confirmer:r.confirmer||''}}
+const dataBlob=d=>{const i=d.indexOf(','),m=/data:([^;,]+)/.exec(d.slice(0,i));const bin=atob(d.slice(i+1)),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:m?m[1]:'image/jpeg'})};
+const blobData=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+const imgSig=x=>x.length+':'+x.slice(-48);
+/* Ảnh lưu ở Storage (không tính vào dung lượng cơ sở dữ liệu). Nội dung báo cáo chỉ giữ đường dẫn. */
+async function uploadPhotos(body){const uid=CL.uid(),ups=[],paths=new Set(),marks=[];let n=0,total=0;
+ for(const sd of ['before','after'])total+=body[sd].length;
+ for(const sd of ['before','after'])for(let i=0;i<body[sd].length;i++){const im=body[sd][i],loc=S[sd][i];
+  delete im.orig;delete im.shapes;delete im.upSig;n++;
+  if(loc&&loc.path&&loc.upSig&&loc.upSig===imgSig(loc.src)){im.path=loc.path;im.src=null;paths.add(loc.path);continue}   // ảnh không đổi: dùng lại
+  const blob=dataBlob(im.src),path=uid+'/photos/'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(36).slice(2))+'.jpg';
+  toast('☁ Đang tải ảnh '+n+'/'+total+'...');
+  const r=await SB.storage.from(CFG.BUCKET).upload(path,blob,{contentType:blob.type||'image/jpeg'});
+  if(r.error)throw new Error('Tải ảnh lên không được: '+r.error.message);
+  ups.push({path,size:blob.size});paths.add(path);im.path=path;im.src=null;
+  if(loc)marks.push({loc,path,sig:imgSig(loc.src)})}
+ return{ups,paths,marks}}
+async function hydratePhotos(c){const jobs=[];
+ for(const sd of ['before','after'])for(const im of (c[sd]||[]))if(im&&im.path&&!im.src)jobs.push((async()=>{
+  const{data,error}=await SB.storage.from(CFG.BUCKET).download(im.path);if(error)throw new Error('Không tải được ảnh: '+error.message);
+  im.src=await blobData(data);im.upSig=imgSig(im.src)})());
+ await Promise.all(jobs)}
 async function fetchReport(id){const{data,error}=await SB.from('incidents').select('*, rep:incident_reports(content)').eq('id',id).maybeSingle();
  if(error)throw new Error(error.message);if(!data)throw new Error('Không tìm thấy báo cáo "'+id+'" hoặc bạn không có quyền xem');
  const rep=Array.isArray(data.rep)?data.rep[0]:data.rep;
- return{id:data.id,reportno:data.code,content:rep&&rep.content?rep.content:legacyContent(data),createtime:data.created_at,modifiedtime:data.updated_at,approval:data.approval,created_by:data.created_by}}
+ const content=rep&&rep.content?rep.content:legacyContent(data);await hydratePhotos(content);
+ return{id:data.id,reportno:data.code,content,createtime:data.created_at,modifiedtime:data.updated_at,approval:data.approval,created_by:data.created_by}}
 const DPI=()=>+(ls('fjk_dpi')||96);
 async function shrink(src,sc,q){const i=await loadI(src),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*sc));c.height=Math.max(1,Math.round(i.height*sc));
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
@@ -910,22 +983,32 @@ async function saveServer(){
  if(!CL.getSession()){if(confirm('Cần đăng nhập để lưu lên server.\nChuyển tới trang đăng nhập? (Báo cáo đang soạn vẫn được giữ trên máy.)')){await flush();CL.requireLogin()}return}
  if(!sbOK())return toast('Chưa cấu hình server: điền khóa Supabase trong incidents/config.js',5000);
  if(!S.name.trim())return toast('Hãy nhập "Người lập báo cáo" (mục 1) trước khi lưu lên server',4000);
- busy=true;toast('☁ Đang nén ảnh và lưu lên server...');
+ {const bq=(S.parts||[]).find(p=>p.name&&!(+p.qty>0));if(bq)return toast('Linh kiện "'+bq.name+'": nhập số lượng lớn hơn 0',4000)}
+ busy=true;toast('☁ Đang nén ảnh và lưu lên server...');let up=null,rpcOk=false;
  try{
   if(stale().length)await ensureEN(true);
-  const body=await optimizedPayload(),MB=(JSON.stringify(body).length/1048576).toFixed(2);
+  const body=await optimizedPayload();up=await uploadPhotos(body);
+  const MB=((JSON.stringify(body).length+up.ups.reduce((a,x)=>a+x.size,0))/1048576).toFixed(2);
   const cols={title:S.subject.trim(),system_name:S.mc.trim(),description:S.desc.trim(),resolution:S.action.trim(),materials:S.mats.trim(),completion:S.done.trim(),
    handlers:whoTxt(),manpower:S.mp===''?null:+S.mp,stop_minutes:stopMin(),confirmer:(S.confirmer||'').trim(),reporter_name:S.name.trim(),report_date:S.date||null,
    started_at:S.t1?new Date(S.t1).toISOString():null,resolved_at:S.t2?new Date(S.t2).toISOString():null};
-  const{data,error}=await SB.rpc('save_incident_report',{p_id:S.serverId||null,p_cols:cols,p_content:body});
-  if(error)throw new Error(error.message);
+  const parts=(S.parts||[]).filter(validP).map(p=>({part_id:p.pid||null,code:p.code||null,name:p.name,unit:p.unit||null,qty:+p.qty,unit_price:+p.price||0}));
+  const{data,error}=await SB.rpc('save_incident_report',{p_id:S.serverId||null,p_cols:cols,p_content:body,p_parts:parts});
+  if(error)throw new Error(error.message);rpcOk=true;
   const row=Array.isArray(data)?data[0]:data;if(!row)throw new Error('Máy chủ không trả về kết quả');
   if(!S.serverId){const old=S.id;S.serverId=row.id;S.reportNo=row.code;S.id='s_'+row.id;ls('fjk_cur',S.id);await dbDel(old);
    try{history.replaceState(null,'','?edit='+row.id)}catch(e){}}
   else S.reportNo=row.code;
+  {const{data:old}=await SB.from('incident_attachments').select('id,file_path').eq('incident_id',row.id).eq('kind','photo');
+   const gone=(old||[]).filter(a=>!up.paths.has(a.file_path)),have=new Set((old||[]).map(a=>a.file_path));
+   if(gone.length){await SB.storage.from(CFG.BUCKET).remove(gone.map(a=>a.file_path));await SB.from('incident_attachments').delete().in('id',gone.map(a=>a.id))}
+   const add=up.ups.filter(u=>!have.has(u.path)).map(u=>({incident_id:row.id,file_path:u.path,file_name:'photo.jpg',file_size:u.size,mime_type:'image/jpeg',kind:'photo',uploaded_by:CL.uid()}));
+   if(add.length){const r=await SB.from('incident_attachments').insert(add);if(r.error)throw new Error(r.error.message)}
+   up.marks.forEach(m=>{m.loc.path=m.path;m.loc.upSig=m.sig})}
   S.srvTime=row.updated_at||row.created_at;S.dirty=false;
   await flush();render();toast('✅ Đã lưu lên server: '+S.reportNo+' ('+MB+' MB) · '+(row.approval==='approved'?'đã duyệt':'chờ duyệt'),4500)}
- catch(e){toast('❌ Không lưu được: '+e.message,6000)}
+ catch(e){if(up&&up.ups.length&&!rpcOk)try{await SB.storage.from(CFG.BUCKET).remove(up.ups.map(u=>u.path))}catch(_){}
+  toast('❌ Không lưu được: '+e.message,6000)}
  busy=false}
 function srvLink(){if(!S.serverId)return toast('Hãy lưu lên server trước để có link',3500);copyTxt(location.href.split(/[?#]/)[0]+'?view='+S.serverId)}
 const QS=new URLSearchParams(location.search);
@@ -942,6 +1025,8 @@ async function loadAssets(){const bad=[];
    rows.forEach(x=>{const c=(x[0]||'').trim();if(c&&!MCI.has(c.toUpperCase())){MCI.set(c.toUpperCase(),{code:c,name:(x[1]||'').trim(),section:(x[2]||'').trim()});MC.push(c)}})}
   catch(e){bad.push('data/machine-list.csv')}
  if(bad.length)toast('Không tải được: '+bad.join(', ')+'. Hãy mở trang bằng web server (http/https), không mở trực tiếp file.',7000);
+ try{const{data,error}=await SB.from('parts').select('id,code,name,unit,unit_price').eq('active',true).order('code');if(error)throw error;setParts(data);try{ls('fjk_parts',JSON.stringify(data))}catch(_){}}
+ catch(e){try{setParts(JSON.parse(ls('fjk_parts')||'[]'))}catch(_){}}
  try{render()}catch(e){}}
 (async()=>{DB=await idb();await CL.init();
  const qv=QS.get('view'),qe=QS.get('edit');

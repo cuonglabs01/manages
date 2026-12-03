@@ -64,7 +64,7 @@ function exportXlsx() {
     'Thời gian stop (phút)': r.stop_minutes ?? '',
     'Thời gian khắc phục (giờ)': r.resolved_at ? r2(hoursBetween(r.started_at, r.resolved_at)) : '',
     'Duyệt': APPR[r.approval], 'Ghi chú duyệt': r.review_note || '',
-    'Mô tả nội dung': r.description || '', 'Hành động': r.resolution || '', 'Vật tư & nguyên liệu': r.materials || '',
+    'Mô tả nội dung': r.description || '', 'Hành động': r.resolution || '', 'Vật tư & nguyên liệu': r.materials || '', 'Chi phí linh kiện (đ)': +r.parts_cost || 0,
     'Hoàn thành & áp dụng': r.completion || '', 'Người xử lý': r.handlers || '', 'Manpower (giờ)': r.manpower ?? '', 'Người xác nhận': r.confirmer || ''
   }));
   const m = computeMetrics(FILTERED.filter(r => r.approval === 'approved'));

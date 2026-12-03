@@ -244,3 +244,52 @@ create policy rep_update on public.incident_reports for update to authenticated
 create trigger reports_touch before update on public.incident_reports
   for each row execute function public.touch_updated_at();
 -- Hàm public.save_incident_report(p_id, p_cols, p_content): xem migration trên Supabase (tạo/sửa báo cáo trong một giao dịch).
+
+-- ============================================================
+-- Cập nhật: ảnh lưu ở Storage, danh mục linh kiện và chi phí
+-- (Đã áp dụng trên Supabase qua migration parts_catalog_and_photo_storage)
+-- ============================================================
+alter table public.incident_attachments
+  add column if not exists kind text not null default 'file' check (kind in ('file','photo'));
+alter table public.incidents add column if not exists parts_cost numeric(16,2) not null default 0;
+
+create table if not exists public.parts (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  name text not null,
+  unit text not null default 'cái',
+  unit_price numeric(14,2) not null default 0 check (unit_price >= 0),
+  category text, note text,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.parts enable row level security;
+create policy parts_select on public.parts for select to authenticated using (true);
+create policy parts_insert on public.parts for insert to authenticated with check (public.is_admin());
+create policy parts_update on public.parts for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy parts_delete on public.parts for delete to authenticated using (public.is_admin());
+create trigger parts_touch before update on public.parts for each row execute function public.touch_updated_at();
+
+create table if not exists public.incident_parts (
+  id uuid primary key default gen_random_uuid(),
+  incident_id uuid not null references public.incidents(id) on delete cascade,
+  part_id uuid references public.parts(id) on delete set null,
+  part_code text, part_name text not null, unit text,
+  qty numeric(12,2) not null check (qty > 0),
+  unit_price numeric(14,2) not null default 0 check (unit_price >= 0),
+  line_total numeric(16,2) generated always as (qty * unit_price) stored,
+  sort int not null default 0
+);
+create index if not exists incident_parts_incident_idx on public.incident_parts (incident_id);
+create index if not exists incident_parts_part_idx on public.incident_parts (part_id);
+alter table public.incident_parts enable row level security;
+create policy ip_select on public.incident_parts for select to authenticated
+  using (exists (select 1 from public.incidents i where i.id = incident_id));
+create policy ip_insert on public.incident_parts for insert to authenticated
+  with check (exists (select 1 from public.incidents i where i.id = incident_id
+    and (public.is_admin() or (i.created_by = (select auth.uid()) and i.approval in ('pending','rejected')))));
+create policy ip_delete on public.incident_parts for delete to authenticated
+  using (exists (select 1 from public.incidents i where i.id = incident_id
+    and (public.is_admin() or (i.created_by = (select auth.uid()) and i.approval in ('pending','rejected')))));
+-- Hàm public.save_incident_report(p_id, p_cols, p_content, p_parts) đã được cập nhật để ghi linh kiện và tính parts_cost.

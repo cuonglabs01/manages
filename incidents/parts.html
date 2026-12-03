@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<title>Linh kiện và chi phí | Quản lý sự cố</title></head>
+<body><div class="shell"><main class="wrap">
+<div class="head"><div><h1>Linh kiện và chi phí</h1><div class="muted">Danh mục linh kiện dùng để chọn trong báo cáo, và thống kê số lượng, chi phí đã sử dụng.</div></div>
+  <div class="row"><button id="tabS" class="primary" type="button">Thống kê sử dụng</button><button id="tabC" type="button">Danh mục linh kiện</button></div></div>
+
+<div id="paneS">
+<section class="card"><div class="row">
+  <div><label for="from">Từ ngày</label><input type="date" id="from"></div>
+  <div><label for="to">Đến ngày</label><input type="date" id="to"></div>
+  <div><label for="fsec">Bộ phận</label><select id="fsec"><option value="">Tất cả</option></select></div>
+  <div><label for="fmc">Mã máy</label><select id="fmc"><option value="">Tất cả</option></select></div>
+  <div><label><input type="checkbox" id="onlyAp" checked style="width:auto"> Chỉ báo cáo đã duyệt</label></div>
+  <button id="export" type="button">Xuất Excel</button></div></section>
+<div class="kpis" id="kpis"></div>
+<div class="grid2">
+  <section class="card"><h2>Chi phí theo tháng</h2><div id="byMonth"></div></section>
+  <section class="card"><h2>Chi phí theo bộ phận</h2><div id="bySec"></div></section></div>
+<section class="card" style="margin-top:1rem"><h2>Theo linh kiện</h2><div class="muted">Bấm vào một dòng để xem các báo cáo đã dùng linh kiện đó.</div>
+  <div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tên linh kiện</th><th>Số lượng</th><th>Số báo cáo</th><th>Chi phí</th></tr></thead><tbody id="tbP"></tbody></table></div></section>
+<section class="card" id="drillCard" hidden><h2 id="drillT"></h2><div class="tablewrap"><table><thead><tr><th>Báo cáo</th><th>Ngày</th><th>Máy</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody id="tbD"></tbody></table></div></section>
+<section class="card"><h2>Theo máy</h2><div class="tablewrap"><table><thead><tr><th>Mã máy / tên máy</th><th>Bộ phận</th><th>Số báo cáo</th><th>Chi phí</th></tr></thead><tbody id="tbM"></tbody></table></div></section>
+</div>
+
+<div id="paneC" hidden>
+<section class="card"><div class="row">
+  <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" placeholder="Mã, tên, nhóm"></div>
+  <button id="add" class="primary" type="button">Thêm linh kiện</button>
+  <div><label for="csv">Nhập từ CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
+  <button id="exportC" type="button">Xuất danh mục</button></div>
+  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: code, name, unit, unit_price, category (có thể dùng tiêu đề tiếng Việt: mã, tên, đơn vị, đơn giá, nhóm). Mã đã có sẽ được cập nhật.</div></section>
+<section class="card" id="pform" hidden><h2 id="pformT">Thêm linh kiện</h2>
+  <div class="form-grid">
+    <div><label for="pcode">Mã linh kiện *</label><input id="pcode" maxlength="60"></div>
+    <div><label for="pname">Tên linh kiện *</label><input id="pname" maxlength="200"></div>
+    <div><label for="punit">Đơn vị</label><input id="punit" value="cái" maxlength="20"></div>
+    <div><label for="pprice">Đơn giá (đ)</label><input id="pprice" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div><label for="pcat">Nhóm</label><input id="pcat" maxlength="60"></div>
+    <div><label><input type="checkbox" id="pact" checked style="width:auto"> Đang sử dụng (hiện trong danh sách chọn)</label></div>
+    <div class="full"><label for="pnote">Ghi chú</label><input id="pnote"></div></div>
+  <div class="error" id="perr" role="alert"></div>
+  <div class="row"><button id="psave" class="primary" type="button">Lưu</button><button id="pcancel" type="button">Hủy</button><button id="pdel" class="danger" type="button" hidden>Xóa</button></div></section>
+<section class="card"><div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Đơn giá</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tbC2"></tbody></table></div></section>
+</div>
+</main></div>
+<script>
+let ctx, INC = [], CAT = [], editId = null, drillKey = null;
+const vnd = n => Math.round(+n || 0).toLocaleString('vi-VN') + ' đ';
+const dstr = d => d.toLocaleDateString('sv-SE');
+const num = n => (+n).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+function bars(el, entries, money) {
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  el.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="bar" style="grid-template-columns:110px 1fr 110px"><span>${esc(k)}</span><i style="width:${v / max * 100}%"></i><b>${money ? vnd(v) : v}</b></div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
+}
+function show(tab) {
+  $('#paneS').hidden = tab !== 'S'; $('#paneC').hidden = tab !== 'C';
+  $('#tabS').className = tab === 'S' ? 'primary' : ''; $('#tabC').className = tab === 'C' ? 'primary' : '';
+}
+/* ---------- thống kê ---------- */
+function rowsF() {
+  const f = $('#from').value, t = $('#to').value, sec = $('#fsec').value, mc = $('#fmc').value, ap = $('#onlyAp').checked;
+  return INC.filter(r => {
+    const i = r.incident; if (!i) return false;
+    if (ap && i.approval !== 'approved') return false;
+    const d = i.started_at.slice(0, 10); if (f && d < f) return false; if (t && d > t) return false;
+    if (mc && i.system_name !== mc) return false;
+    if (sec && (mInfo(i.system_name)?.section || '') !== sec) return false;
+    return true;
+  });
+}
+function renderS() {
+  const R = rowsF(), total = R.reduce((a, r) => a + +r.line_total, 0), reps = new Set(R.map(r => r.incident.id));
+  const parts = {}, mach = {}, secs = {}, months = {};
+  R.forEach(r => {
+    const key = r.part_id || ('x:' + (r.part_name || '').toLowerCase());
+    const p = parts[key] = parts[key] || { key, code: r.part_code || '', name: r.part_name, unit: r.unit || '', qty: 0, cost: 0, reps: new Set(), out: !r.part_id };
+    p.qty += +r.qty; p.cost += +r.line_total; p.reps.add(r.incident.id);
+    const mk = r.incident.system_name, m = mach[mk] = mach[mk] || { code: mk, cost: 0, reps: new Set() };
+    m.cost += +r.line_total; m.reps.add(r.incident.id);
+    const s = mInfo(mk)?.section || 'Khác'; secs[s] = (secs[s] || 0) + +r.line_total;
+    const mo = r.incident.started_at.slice(0, 7); months[mo] = (months[mo] || 0) + +r.line_total;
+  });
+  $('#kpis').innerHTML = `<div><b>${vnd(total)}</b><span>Tổng chi phí</span></div><div><b>${reps.size}</b><span>Báo cáo có dùng linh kiện</span></div>
+    <div><b>${Object.keys(parts).length}</b><span>Loại linh kiện</span></div><div><b>${R.length}</b><span>Lượt sử dụng</span></div>
+    <div><b>${reps.size ? vnd(total / reps.size) : '—'}</b><span>Chi phí TB mỗi báo cáo</span></div>`;
+  bars($('#byMonth'), Object.entries(months).sort().slice(-12), true);
+  bars($('#bySec'), Object.entries(secs).sort((a, b) => b[1] - a[1]).slice(0, 10), true);
+  const PL = Object.values(parts).sort((a, b) => b.cost - a.cost);
+  $('#tbP').innerHTML = PL.length ? PL.map(p => `<tr class="click" data-k="${esc(p.key)}"><td>${esc(p.code || '—')}</td><td>${esc(p.name)}${p.out ? ' <span class="badge b-warn">ngoài danh mục</span>' : ''}</td><td>${num(p.qty)} ${esc(p.unit)}</td><td>${p.reps.size}</td><td>${vnd(p.cost)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">Chưa có linh kiện nào được dùng trong bộ lọc này.</td></tr>';
+  $$('#tbP tr.click').forEach(tr => tr.onclick = () => { drillKey = tr.dataset.k; drill(R); });
+  const ML = Object.values(mach).sort((a, b) => b.cost - a.cost);
+  $('#tbM').innerHTML = ML.length ? ML.map(m => `<tr><td>${esc(m.code)}<div class="muted">${esc(mInfo(m.code)?.name || '')}</div></td><td>${esc(mInfo(m.code)?.section || '')}</td><td>${m.reps.size}</td><td>${vnd(m.cost)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Chưa có dữ liệu.</td></tr>';
+  if (drillKey) drill(R); else $('#drillCard').hidden = true;
+}
+function drill(R) {
+  const L = R.filter(r => (r.part_id || ('x:' + (r.part_name || '').toLowerCase())) === drillKey).sort((a, b) => b.incident.started_at.localeCompare(a.incident.started_at));
+  if (!L.length) { $('#drillCard').hidden = true; return; }
+  $('#drillCard').hidden = false; $('#drillT').textContent = 'Chi tiết: ' + L[0].part_name;
+  $('#tbD').innerHTML = L.map(r => `<tr><td><a href="incident-detail.html?id=${r.incident.id}">${esc(r.incident.code)}</a></td><td>${fmt(r.incident.started_at)}</td><td>${esc(r.incident.system_name)}</td><td>${num(r.qty)} ${esc(r.unit || '')}</td><td>${vnd(r.unit_price)}</td><td>${vnd(r.line_total)}</td></tr>`).join('');
+}
+function exportS() {
+  const R = rowsF(); if (!R.length) return toast('Không có dữ liệu để xuất.');
+  const detail = R.map(r => ({ 'Báo cáo': r.incident.code, 'Ngày': fmt(r.incident.started_at), 'Mã máy': r.incident.system_name, 'Tên máy': mInfo(r.incident.system_name)?.name || '', 'Bộ phận': mInfo(r.incident.system_name)?.section || '',
+    'Mã linh kiện': r.part_code || '', 'Tên linh kiện': r.part_name, 'Đơn vị': r.unit || '', 'Số lượng': +r.qty, 'Đơn giá': +r.unit_price, 'Thành tiền': +r.line_total, 'Duyệt': APPR[r.incident.approval] }));
+  const agg = {}; R.forEach(r => { const k = r.part_code || r.part_name; const a = agg[k] = agg[k] || { 'Mã linh kiện': r.part_code || '', 'Tên linh kiện': r.part_name, 'Đơn vị': r.unit || '', 'Số lượng': 0, 'Chi phí': 0 }; a['Số lượng'] += +r.qty; a['Chi phí'] += +r.line_total; });
+  const mach = {}; R.forEach(r => { const k = r.incident.system_name; const a = mach[k] = mach[k] || { 'Mã máy': k, 'Tên máy': mInfo(k)?.name || '', 'Bộ phận': mInfo(k)?.section || '', 'Chi phí': 0 }; a['Chi phí'] += +r.line_total; });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(agg).sort((a, b) => b['Chi phí'] - a['Chi phí'])), 'Theo linh kiện');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(mach).sort((a, b) => b['Chi phí'] - a['Chi phí'])), 'Theo máy');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detail), 'Chi tiết');
+  XLSX.writeFile(wb, `linh-kien-${dstr(new Date())}.xlsx`);
+}
+/* ---------- danh mục ---------- */
+function renderC() {
+  const q = $('#q').value.trim().toLowerCase();
+  const L = CAT.filter(p => !q || `${p.code} ${p.name} ${p.category || ''}`.toLowerCase().includes(q));
+  $('#tbC2').innerHTML = L.length ? L.map(p => `<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td>${vnd(p.unit_price)}</td><td>${esc(p.category || '')}</td>
+    <td>${p.active ? badge('b-ok', 'Đang dùng') : badge('b-warn', 'Ngừng dùng')}</td><td><button type="button" data-e="${p.id}">Sửa</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">Chưa có linh kiện nào. Bấm "Thêm linh kiện" hoặc nhập từ CSV.</td></tr>';
+  $$('[data-e]').forEach(b => b.onclick = () => openForm(CAT.find(p => p.id === b.dataset.e)));
+}
+function openForm(p) {
+  editId = p ? p.id : null; $('#pform').hidden = false; $('#perr').textContent = '';
+  $('#pformT').textContent = p ? 'Sửa linh kiện' : 'Thêm linh kiện'; $('#pdel').hidden = !p;
+  $('#pcode').value = p?.code || ''; $('#pname').value = p?.name || ''; $('#punit').value = p?.unit || 'cái'; $('#pprice').value = p ? p.unit_price : '';
+  $('#pcat').value = p?.category || ''; $('#pnote').value = p?.note || ''; $('#pact').checked = p ? p.active : true;
+  $('#pform').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#pcode').focus();
+}
+async function saveP() {
+  const row = { code: $('#pcode').value.trim(), name: $('#pname').value.trim(), unit: $('#punit').value.trim() || 'cái', unit_price: +$('#pprice').value || 0,
+    category: $('#pcat').value.trim() || null, note: $('#pnote').value.trim() || null, active: $('#pact').checked };
+  if (!row.code || !row.name) return $('#perr').textContent = 'Nhập mã và tên linh kiện.';
+  if (row.unit_price < 0) return $('#perr').textContent = 'Đơn giá không được âm.';
+  const r = editId ? await sb.from('parts').update(row).eq('id', editId) : await sb.from('parts').insert(row);
+  if (r.error) return $('#perr').textContent = r.error.code === '23505' ? 'Mã linh kiện này đã tồn tại.' : r.error.message;
+  $('#pform').hidden = true; toast('Đã lưu linh kiện.'); await loadCat(); renderC();
+}
+async function delP() {
+  const p = CAT.find(x => x.id === editId); if (!p) return;
+  if (!confirm('Xóa linh kiện ' + p.code + '? Báo cáo cũ vẫn giữ tên và đơn giá đã dùng. Nếu chỉ muốn ẩn khỏi danh sách chọn, hãy bỏ chọn "Đang sử dụng".')) return;
+  const { error } = await sb.from('parts').delete().eq('id', editId);
+  if (error) return $('#perr').textContent = error.message;
+  $('#pform').hidden = true; toast('Đã xóa.'); await loadCat(); renderC();
+}
+async function importCsv(file) {
+  const rows = parseCSV(await file.text()); if (rows.length < 2) return toast('File CSV trống.');
+  const h = rows.shift().map(x => x.trim().toLowerCase());
+  const ix = names => h.findIndex(x => names.includes(x));
+  const ic = ix(['code', 'mã', 'ma', 'part code']), inm = ix(['name', 'tên', 'ten', 'part name']), iu = ix(['unit', 'đơn vị', 'don vi']), ip = ix(['unit_price', 'price', 'đơn giá', 'don gia']), ig = ix(['category', 'nhóm', 'nhom']);
+  if (ic < 0 || inm < 0) return toast('Thiếu cột code và name ở hàng tiêu đề.');
+  const seen = new Set(), out = [];
+  rows.forEach(r => { const code = (r[ic] || '').trim(), name = (r[inm] || '').trim(); if (!code || !name || seen.has(code.toUpperCase())) return; seen.add(code.toUpperCase());
+    out.push({ code, name, unit: ((iu >= 0 && r[iu]) || 'cái').trim(), unit_price: Math.max(0, +String(ip >= 0 ? r[ip] : 0).replace(/[^\d.]/g, '') || 0), category: ig >= 0 && r[ig] ? r[ig].trim() : null }); });
+  if (!out.length) return toast('Không có dòng hợp lệ.');
+  if (!confirm('Nhập ' + out.length + ' linh kiện? Mã đã có sẽ được cập nhật tên, đơn vị, đơn giá.')) return;
+  const { error } = await sb.from('parts').upsert(out, { onConflict: 'code' });
+  if (error) return toast(error.message);
+  toast('Đã nhập ' + out.length + ' linh kiện.'); $('#csv').value = ''; await loadCat(); renderC();
+}
+function exportC() {
+  if (!CAT.length) return toast('Danh mục đang trống.');
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(CAT.map(p => ({ code: p.code, name: p.name, unit: p.unit, unit_price: +p.unit_price, category: p.category || '', active: p.active ? 'x' : '' }))), 'Danh mục');
+  XLSX.writeFile(wb, `danh-muc-linh-kien-${dstr(new Date())}.xlsx`);
+}
+async function loadCat() {
+  const { data, error } = await sb.from('parts').select('*').order('code');
+  if (error) { toast(error.message); return; } CAT = data;
+}
+(async () => {
+  ctx = await requireAuth({ admin: true, active: 'parts' });
+  const mc = await loadMachines();
+  $('#from').value = dstr(new Date(Date.now() - 90 * 864e5)); $('#to').value = dstr(new Date());
+  $('#fsec').innerHTML += mc.sections.map(s => `<option>${esc(s)}</option>`).join('');
+  const { data, error } = await sb.from('incident_parts').select('part_id,part_code,part_name,unit,qty,unit_price,line_total,incident:incidents!inner(id,code,title,system_name,started_at,approval)').limit(20000);
+  if (error) { $('#kpis').innerHTML = `<div class="error">${esc(error.message)}</div>`; } else INC = data;
+  $('#fmc').innerHTML += [...new Set(INC.map(r => r.incident.system_name))].sort().map(n => `<option value="${esc(n)}">${esc(machLabel(n))}</option>`).join('');
+  ['from', 'to', 'fsec', 'fmc', 'onlyAp'].forEach(i => $('#' + i).addEventListener('input', () => { drillKey = null; renderS(); }));
+  $('#export').onclick = exportS; renderS();
+  await loadCat(); renderC();
+  $('#tabS').onclick = () => show('S'); $('#tabC').onclick = () => show('C');
+  $('#q').oninput = renderC; $('#add').onclick = () => openForm(null); $('#psave').onclick = saveP; $('#pdel').onclick = delP;
+  $('#pcancel').onclick = () => { $('#pform').hidden = true; }; $('#csv').onchange = e => e.target.files[0] && importCsv(e.target.files[0]); $('#exportC').onclick = exportC;
+})();
+</script></body></html>

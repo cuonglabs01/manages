@@ -15,6 +15,7 @@
   <div><label for="sys">Mã máy</label><select id="sys"><option value="">Tất cả</option></select></div>
   <button id="apply" class="primary" type="button">Áp dụng</button></div></section>
 <div class="kpis" id="kpis"></div>
+<div class="muted" id="usage" style="margin:-.4rem 0 1rem"></div>
 <section class="card"><h2>Thời gian ngừng hoạt động theo hệ thống</h2>
   <div class="muted">Mỗi vạch đỏ là một lần sự cố, từ lúc hỏng đến lúc khắc phục. Vạch sọc là sự cố còn tồn.</div>
   <div class="tl" id="tl"></div><div class="tl-axis" id="axis"></div></section>
@@ -66,8 +67,13 @@ function render() {
     : '<tr><td colspan="4" class="empty">Chưa có sự cố đã duyệt và đã khắc phục trong kỳ này.</td></tr>';
 }
 (async () => {
-  await requireAuth({ active: 'index' });
+  const ctx = await requireAuth({ active: 'index' });
   await loadMachines();
+  if (ctx.profile.role === 'admin') sb.from('incident_attachments').select('file_size').limit(100000).then(({ data }) => {
+    if (!data) return;
+    const mb = data.reduce((a, r) => a + (+r.file_size || 0), 0) / 1048576, pct = mb / 1024 * 100;
+    $('#usage').innerHTML = `Dung lượng ảnh và tệp đính kèm: <b>${mb.toFixed(1)} MB</b> / 1.024 MB (gói Free, ${pct.toFixed(1)}%)${pct >= 80 ? ' <span class="badge b-bad">sắp đầy</span>' : ''}`;
+  });
   $('#from').value = dstr(new Date(Date.now() - 90 * 864e5)); $('#to').value = dstr(new Date());
   const { data, error } = await sb.from('incidents').select('*').order('started_at', { ascending: false }).limit(5000);
   if (error) { $('#kpis').innerHTML = `<div class="error">${esc(error.message)}</div>`; return; }

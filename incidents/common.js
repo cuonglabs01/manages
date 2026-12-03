@@ -54,6 +54,7 @@ function pageKey() {
   if (f === 'bao-cao-ky-thuat.html') return 'new';
   if (f === 'incidents.html' || f === 'incident-detail.html') return 'list';
   if (f === 'approvals.html') return 'approvals';
+  if (f === 'parts.html') return 'parts';
   if (f === 'profile.html') return 'profile';
   return '';
 }
@@ -67,7 +68,7 @@ function renderNav(profile, active) {
     ['index.html', 'Tổng quan', 'index'],
     ['incidents.html', 'Danh sách sự cố', 'list'],
     ['bao-cao-ky-thuat.html', 'Báo cáo sự cố mới', 'new'],
-    ...(profile.role === 'admin' ? [['approvals.html', 'Duyệt và tồn đọng', 'approvals']] : []),
+    ...(profile.role === 'admin' ? [['approvals.html', 'Duyệt và tồn đọng', 'approvals'], ['parts.html', 'Linh kiện và chi phí', 'parts']] : []),
     ['profile.html', 'Hồ sơ của tôi', 'profile']
   ];
   const el = document.createElement('nav');

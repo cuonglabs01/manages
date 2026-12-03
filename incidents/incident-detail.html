@@ -53,9 +53,10 @@ async function load() {
   const { data, error } = await sb.from('incidents').select('*, creator:profiles!created_by(full_name,department), reviewer:profiles!reviewed_by(full_name)').eq('id', id).single();
   if (error || !data) { $('#body').innerHTML = '<div class="notice">Không tìm thấy báo cáo hoặc bạn không có quyền xem.</div>'; return; }
   inc = data;
-  const [{ data: att }, { data: ev }] = await Promise.all([
-    sb.from('incident_attachments').select('*').eq('incident_id', id).order('created_at'),
-    sb.from('incident_events').select('*, who:profiles!actor(full_name)').eq('incident_id', id).order('created_at', { ascending: false })]);
+  const [{ data: att }, { data: ev }, { data: ip }] = await Promise.all([
+    sb.from('incident_attachments').select('*').eq('incident_id', id).eq('kind', 'file').order('created_at'),
+    sb.from('incident_events').select('*, who:profiles!actor(full_name)').eq('incident_id', id).order('created_at', { ascending: false }),
+    sb.from('incident_parts').select('*').eq('incident_id', id).order('sort')]);
   const admin = ctx.profile.role === 'admin', mine = inc.created_by === ctx.user.id;
   const editable = admin || (mine && ['pending', 'rejected'].includes(inc.approval));
   const mi = mInfo(inc.system_name);
@@ -79,6 +80,7 @@ async function load() {
     <dt>Người xác nhận</dt><dd>${esc(inc.confirmer || '—')}</dd>
     ${inc.reviewed_at ? `<dt>Duyệt bởi</dt><dd>${esc(inc.reviewer?.full_name || '—')}, ${fmt(inc.reviewed_at)}${inc.review_note ? '\n' + esc(inc.review_note) : ''}</dd>` : ''}
   </dl></section>
+  ${ip && ip.length ? `<section class="card"><h2>Linh kiện đã dùng</h2><div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tên</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${ip.map(p => `<tr><td>${esc(p.part_code || '—')}</td><td>${esc(p.part_name)}</td><td>${esc(p.qty)} ${esc(p.unit || '')}</td><td>${Math.round(p.unit_price).toLocaleString('vi-VN')} đ</td><td>${Math.round(p.line_total).toLocaleString('vi-VN')} đ</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="4">Tổng chi phí linh kiện</th><th>${Math.round(inc.parts_cost).toLocaleString('vi-VN')} đ</th></tr></tfoot></table></div></section>` : ''}
   <section class="card"><h2>Tệp đính kèm khác</h2><div class="muted">Ảnh trước và sau nằm trong báo cáo A4. Mục này dành cho tệp bổ sung (PDF, Excel, log...).</div>
   ${links.length ? '<table><tbody>' + links.map(({ a, url }, i) => `<tr><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(a.file_name)}</a>` : esc(a.file_name)}</td><td>${fmtSize(a.file_size || 0)}</td><td>${fmt(a.created_at)}</td><td>${editable ? `<button type="button" class="danger" data-d="${i}">Xóa</button>` : ''}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">Chưa có tệp đính kèm.</div>'}
   ${editable ? '<div style="margin-top:.6rem"><label for="up">Thêm tệp (tối đa 20 MB mỗi tệp)</label><input type="file" id="up" multiple></div>' : ''}</section>
