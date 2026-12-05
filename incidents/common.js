@@ -25,6 +25,7 @@ const qs = k => new URLSearchParams(location.search).get(k);
 const never = () => new Promise(() => {});
 
 function toast(msg) {
+  if (window.GH) return GH.toast(msg);
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = msg; t.classList.add('show');
@@ -50,45 +51,35 @@ function configBanner() {
 
 function pageKey() {
   const f = location.pathname.split('/').pop() || 'index.html';
-  if (f === 'index.html') return 'index';
-  if (f === 'bao-cao-ky-thuat.html') return 'new';
-  if (f === 'incidents.html' || f === 'incident-detail.html') return 'list';
-  if (f === 'approvals.html') return 'approvals';
-  if (f === 'parts.html') return 'parts';
-  if (f === 'profile.html') return 'profile';
-  return '';
+  return { 'index.html': 'index', 'incidents.html': 'list', 'incident-detail.html': 'list', 'approvals.html': 'approvals', 'parts.html': 'parts', 'machines.html': 'machines', 'users.html': 'users', 'profile.html': 'profile', 'activity.html': 'index' }[f] || '';
 }
 
-function renderNav(profile, active) {
-  const shell = $('.shell');
-  if (!shell) return;
-  const old = $('.side'); if (old) old.remove();
-  active = active || pageKey();
-  const items = [
-    ['index.html', 'Tổng quan', 'index'],
-    ['incidents.html', 'Danh sách sự cố', 'list'],
-    ['bao-cao-ky-thuat.html', 'Báo cáo sự cố mới', 'new'],
-    ...(profile.role === 'admin' ? [['approvals.html', 'Duyệt và tồn đọng', 'approvals'], ['parts.html', 'Linh kiện và chi phí', 'parts']] : []),
-    ['profile.html', 'Hồ sơ của tôi', 'profile']
-  ];
-  const el = document.createElement('nav');
-  el.className = 'side';
-  el.setAttribute('aria-label', 'Điều hướng chính');
-  el.innerHTML = `<div class="brand">Quản lý sự cố</div>` +
-    items.map(([h, t, k]) => `<a href="${h}" class="${k === active ? 'on' : ''}">${t}</a>`).join('') +
-    `<a href="../">Về trang Manages</a>
-     <div class="who"><b>${esc(profile.full_name || profile.email || '')}</b>${profile.role === 'admin' ? 'Quản trị viên' : profile.role ? 'Nhân viên' : ''}
-     <button id="signout" type="button">Đăng xuất</button></div>`;
-  shell.prepend(el);
-  $('#signout').onclick = async () => { try { localStorage.removeItem('navp'); } catch (e) {} await sb.auth.signOut(); location.href = 'signin.html'; };
-}
-
-/* Vẽ menu ngay khi trang tải, dùng thông tin đã lưu lần trước, để nội dung không bị giật */
+/* Vẽ header và menu ngay khi trang tải, dùng thông tin đã lưu lần trước, để nội dung không bị giật */
 document.addEventListener('DOMContentLoaded', () => {
-  if (!$('.shell') || $('.side')) return;
+  if (!window.GH || !$('.shell')) return;
   let c = null; try { c = JSON.parse(localStorage.getItem('navp') || 'null'); } catch (e) {}
-  renderNav(c ? { full_name: c.n, role: c.r } : { role: 'staff' }, pageKey());
+  if (c) GH.mount({ client: null, profile: { full_name: c.n, role: c.r }, active: pageKey() });
 });
+
+/* Bảng trên điện thoại: tự gắn nhãn cột cho từng ô để hiển thị dạng thẻ */
+(function () {
+  const label = t => { const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute('colspan') && h[i] && td.getAttribute('data-label') !== h[i]) td.setAttribute('data-label', h[i]); })); };
+  const run = () => document.querySelectorAll('table.rt').forEach(label);
+  document.addEventListener('DOMContentLoaded', () => { run(); new MutationObserver(run).observe(document.body, { childList: true, subtree: true }); });
+})();
+
+/* Nạp thư viện lớn khi cần (giảm thời gian mở trang) */
+const _libs = {};
+function loadLib(url) { return _libs[url] || (_libs[url] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = () => { delete _libs[url]; no(new Error('Không tải được thư viện, kiểm tra kết nối mạng')); }; document.head.appendChild(s); })); }
+const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+
+/* Hiển thị dữ liệu đã lưu ngay, rồi cập nhật khi có dữ liệu mới (hữu ích khi mạng yếu) */
+async function swr(key, fetcher, render) {
+  let had = false;
+  try { const c = JSON.parse(localStorage.getItem('swr:' + key) || 'null'); if (c) { render(c, true); had = true; } } catch (e) {}
+  try { const v = await fetcher(); try { localStorage.setItem('swr:' + key, JSON.stringify(v)); } catch (e) {} render(v, false); }
+  catch (e) { if (!had) throw e; GH.toast('Đang hiển thị dữ liệu đã lưu (không kết nối được máy chủ)'); }
+}
 
 async function requireAuth(opts = {}) {
   if (configBanner()) return never();
@@ -98,12 +89,13 @@ async function requireAuth(opts = {}) {
     return never();
   }
   const { data } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-  const profile = data || { id: session.user.id, email: session.user.email, role: 'staff', settings: {} };
-  if (opts.admin && profile.role !== 'admin') { location.href = 'index.html'; return never(); }
+  const profile = data || { id: session.user.id, email: session.user.email, role: 'staff', status: 'pending', settings: {} };
   profile.settings = profile.settings || {};
   applyTheme(profile.settings.theme);
+  if (profile.status !== 'active') { GH.gate(profile.status, sb); return never(); }
+  if (opts.admin && profile.role !== 'admin') { location.href = 'index.html'; return never(); }
   try { localStorage.setItem('navp', JSON.stringify({ n: profile.full_name || profile.email || '', r: profile.role })); } catch (e) {}
-  renderNav(profile, opts.active);
+  GH.mount({ client: sb, user: session.user, profile, active: opts.active || pageKey() });
   return { user: session.user, profile };
 }
 
@@ -152,18 +144,23 @@ function parseCSV(t) {
 async function loadMachines() {
   if (_machines) return _machines;
   _machines = { list: [], byCode: new Map(), sections: [] };
-  try {
-    const res = await fetch('../data/machine-list.csv', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    const rows = parseCSV(await res.text());
-    const h = rows.shift().map(x => x.trim().toLowerCase());
-    const ic = Math.max(0, h.indexOf('machine code')), inm = h.indexOf('machine name') < 0 ? 1 : h.indexOf('machine name'), isc = h.indexOf('section') < 0 ? 2 : h.indexOf('section');
-    rows.forEach(r => {
-      const m = { code: (r[ic] || '').trim(), name: (r[inm] || '').trim(), section: (r[isc] || '').trim() };
-      if (m.code && !_machines.byCode.has(m.code.toUpperCase())) { _machines.list.push(m); _machines.byCode.set(m.code.toUpperCase(), m); }
-    });
-    _machines.sections = [...new Set(_machines.list.map(m => m.section).filter(Boolean))].sort();
-  } catch (e) { console.warn('Không đọc được data/machine-list.csv', e); }
+  let rows = null;
+  try {   // 1) danh mục máy trong cơ sở dữ liệu (chỉ xem được sau khi đăng nhập)
+    const { data, error } = await sb.from('machines').select('code,name,section').eq('active', true).order('code').limit(5000);
+    if (!error && data && data.length) { rows = data; try { localStorage.setItem('machines_v2', JSON.stringify(data)); } catch (e) {} }
+  } catch (e) {}
+  if (!rows) { try { rows = JSON.parse(localStorage.getItem('machines_v2') || 'null'); } catch (e) {} }   // 2) bản đã lưu (mạng yếu)
+  if (!rows) {   // 3) tệp CSV cũ (chỉ dùng trước khi nhập danh mục vào cơ sở dữ liệu)
+    try {
+      const res = await fetch('../data/machine-list.csv');
+      if (!res.ok) throw new Error(res.status);
+      const t = parseCSV(await res.text()); const h = t.shift().map(x => x.trim().toLowerCase());
+      const ic = Math.max(0, h.indexOf('machine code')), inm = h.indexOf('machine name') < 0 ? 1 : h.indexOf('machine name'), isc = h.indexOf('section') < 0 ? 2 : h.indexOf('section');
+      rows = t.map(r => ({ code: (r[ic] || '').trim(), name: (r[inm] || '').trim(), section: (r[isc] || '').trim() }));
+    } catch (e) { console.warn('Không đọc được danh sách máy', e); rows = []; }
+  }
+  rows.forEach(m => { if (m.code && !_machines.byCode.has(m.code.toUpperCase())) { _machines.list.push(m); _machines.byCode.set(m.code.toUpperCase(), m); } });
+  _machines.sections = [...new Set(_machines.list.map(m => m.section).filter(Boolean))].sort();
   return _machines;
 }
 const mInfo = code => _machines ? _machines.byCode.get(String(code || '').trim().toUpperCase()) : undefined;
@@ -173,3 +170,12 @@ async function signedUrl(path) {
   const { data, error } = await sb.storage.from(CFG.BUCKET).createSignedUrl(path, 600);
   return error ? null : data.signedUrl;
 }
+
+/* Mật khẩu: tối thiểu 10 ký tự; thanh đo độ mạnh */
+const PW_MIN = 10;
+function pwScore(p) { let n = 0; if (p.length >= PW_MIN) n++; if (p.length >= 14) n++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) n++; if (/\d/.test(p)) n++; if (/[^A-Za-z0-9]/.test(p)) n++; return Math.min(n, 4); }
+function pwMeter(input, bar) {
+  const upd = () => { const sc = pwScore(input.value), w = input.value ? Math.max(sc, 1) * 25 : 0; bar.style.width = w + '%'; bar.style.background = sc <= 1 ? 'var(--bad)' : sc === 2 ? 'var(--warn)' : 'var(--ok)'; };
+  input.addEventListener('input', upd); upd();
+}
+const pwError = p => p.length < PW_MIN ? `Mật khẩu cần ít nhất ${PW_MIN} ký tự.` : (/^\d+$/.test(p) || /^(.)\1+$/.test(p)) ? 'Mật khẩu quá dễ đoán.' : '';

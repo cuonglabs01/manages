@@ -293,3 +293,21 @@ create policy ip_delete on public.incident_parts for delete to authenticated
   using (exists (select 1 from public.incidents i where i.id = incident_id
     and (public.is_admin() or (i.created_by = (select auth.uid()) and i.approval in ('pending','rejected')))));
 -- Hàm public.save_incident_report(p_id, p_cols, p_content, p_parts) đã được cập nhật để ghi linh kiện và tính parts_cost.
+
+-- ============================================================
+-- Cập nhật lớn: bảo mật, kích hoạt tài khoản, thông báo, danh mục máy, dashboard
+-- Đã áp dụng trên Supabase qua các migration:
+--   security_hardening_accounts_feed_machines, section_column_admin_usage_invoker
+-- Tóm tắt trạng thái cuối:
+--   * profiles.status (pending | active | disabled): tài khoản mới ở trạng thái chờ, quản trị viên kích hoạt
+--   * Hàm kiểm tra quyền nằm trong schema private (private.is_active, private.is_admin, private.can_edit_incident),
+--     không gọi được từ API; quyền anon trên bảng và hàm đã thu hồi
+--   * Người dùng đã kích hoạt xem được mọi báo cáo; chỉ người lập (hoặc quản trị viên) sửa được khi chưa duyệt;
+--     sau khi duyệt chỉ quản trị viên sửa được (trigger private.guard_incident)
+--   * activity_feed: thông báo chung (báo cáo mới, duyệt, từ chối, sửa, đổi danh mục linh kiện và máy), có realtime
+--   * audit_log: nhật ký không sửa được, chỉ quản trị viên xem
+--   * machines: danh mục máy; incidents.section tự điền theo máy
+--   * incident_costs (view), dashboard_data() và admin_usage(): số liệu tổng hợp tính ở máy chủ
+--   * save_incident_report(): giá linh kiện lấy từ danh mục ở máy chủ, giữ giá đã lưu của báo cáo
+-- Để xuất toàn bộ cấu trúc hiện tại: supabase db dump --schema public,private
+-- ============================================================

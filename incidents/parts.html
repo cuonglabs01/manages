@@ -2,10 +2,12 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="common.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
 <title>Linh kiện và chi phí | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
 <div class="head"><div><h1>Linh kiện và chi phí</h1><div class="muted">Danh mục linh kiện dùng để chọn trong báo cáo, và thống kê số lượng, chi phí đã sử dụng.</div></div>
@@ -24,9 +26,9 @@
   <section class="card"><h2>Chi phí theo tháng</h2><div id="byMonth"></div></section>
   <section class="card"><h2>Chi phí theo bộ phận</h2><div id="bySec"></div></section></div>
 <section class="card" style="margin-top:1rem"><h2>Theo linh kiện</h2><div class="muted">Bấm vào một dòng để xem các báo cáo đã dùng linh kiện đó.</div>
-  <div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tên linh kiện</th><th>Số lượng</th><th>Số báo cáo</th><th>Chi phí</th></tr></thead><tbody id="tbP"></tbody></table></div></section>
-<section class="card" id="drillCard" hidden><h2 id="drillT"></h2><div class="tablewrap"><table><thead><tr><th>Báo cáo</th><th>Ngày</th><th>Máy</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody id="tbD"></tbody></table></div></section>
-<section class="card"><h2>Theo máy</h2><div class="tablewrap"><table><thead><tr><th>Mã máy / tên máy</th><th>Bộ phận</th><th>Số báo cáo</th><th>Chi phí</th></tr></thead><tbody id="tbM"></tbody></table></div></section>
+  <div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Tên linh kiện</th><th>Số lượng</th><th>Số báo cáo</th><th>Chi phí</th></tr></thead><tbody id="tbP"></tbody></table></div></section>
+<section class="card" id="drillCard" hidden><h2 id="drillT"></h2><div class="tablewrap"><table class="rt"><thead><tr><th>Báo cáo</th><th>Ngày</th><th>Máy</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody id="tbD"></tbody></table></div></section>
+<section class="card"><h2>Theo máy</h2><div class="tablewrap"><table class="rt"><thead><tr><th>Mã máy / tên máy</th><th>Bộ phận</th><th>Số báo cáo</th><th>Chi phí</th></tr></thead><tbody id="tbM"></tbody></table></div></section>
 </div>
 
 <div id="paneC" hidden>
@@ -47,7 +49,7 @@
     <div class="full"><label for="pnote">Ghi chú</label><input id="pnote"></div></div>
   <div class="error" id="perr" role="alert"></div>
   <div class="row"><button id="psave" class="primary" type="button">Lưu</button><button id="pcancel" type="button">Hủy</button><button id="pdel" class="danger" type="button" hidden>Xóa</button></div></section>
-<section class="card"><div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Đơn giá</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tbC2"></tbody></table></div></section>
+<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Đơn giá</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tbC2"></tbody></table></div></section>
 </div>
 </main></div>
 <script>
@@ -106,8 +108,9 @@ function drill(R) {
   $('#drillCard').hidden = false; $('#drillT').textContent = 'Chi tiết: ' + L[0].part_name;
   $('#tbD').innerHTML = L.map(r => `<tr><td><a href="incident-detail.html?id=${r.incident.id}">${esc(r.incident.code)}</a></td><td>${fmt(r.incident.started_at)}</td><td>${esc(r.incident.system_name)}</td><td>${num(r.qty)} ${esc(r.unit || '')}</td><td>${vnd(r.unit_price)}</td><td>${vnd(r.line_total)}</td></tr>`).join('');
 }
-function exportS() {
+async function exportS() {
   const R = rowsF(); if (!R.length) return toast('Không có dữ liệu để xuất.');
+  await loadLib(XLSX_URL);
   const detail = R.map(r => ({ 'Báo cáo': r.incident.code, 'Ngày': fmt(r.incident.started_at), 'Mã máy': r.incident.system_name, 'Tên máy': mInfo(r.incident.system_name)?.name || '', 'Bộ phận': mInfo(r.incident.system_name)?.section || '',
     'Mã linh kiện': r.part_code || '', 'Tên linh kiện': r.part_name, 'Đơn vị': r.unit || '', 'Số lượng': +r.qty, 'Đơn giá': +r.unit_price, 'Thành tiền': +r.line_total, 'Duyệt': APPR[r.incident.approval] }));
   const agg = {}; R.forEach(r => { const k = r.part_code || r.part_name; const a = agg[k] = agg[k] || { 'Mã linh kiện': r.part_code || '', 'Tên linh kiện': r.part_name, 'Đơn vị': r.unit || '', 'Số lượng': 0, 'Chi phí': 0 }; a['Số lượng'] += +r.qty; a['Chi phí'] += +r.line_total; });
@@ -165,8 +168,9 @@ async function importCsv(file) {
   if (error) return toast(error.message);
   toast('Đã nhập ' + out.length + ' linh kiện.'); $('#csv').value = ''; await loadCat(); renderC();
 }
-function exportC() {
+async function exportC() {
   if (!CAT.length) return toast('Danh mục đang trống.');
+  await loadLib(XLSX_URL);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(CAT.map(p => ({ code: p.code, name: p.name, unit: p.unit, unit_price: +p.unit_price, category: p.category || '', active: p.active ? 'x' : '' }))), 'Danh mục');
   XLSX.writeFile(wb, `danh-muc-linh-kien-${dstr(new Date())}.xlsx`);

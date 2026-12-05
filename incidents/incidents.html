@@ -1,93 +1,114 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="common.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<title>Danh sách sự cố | Quản lý sự cố</title></head>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script><title>Danh sách sự cố | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
-<div class="head"><div><h1>Danh sách sự cố</h1><div class="muted" id="count"></div></div>
-  <div class="row"><button id="export" type="button">Xuất Excel</button><a class="btn primary" href="bao-cao-ky-thuat.html">Báo cáo sự cố mới</a></div></div>
+<div class="head"><div><h1>Danh sách sự cố</h1><div class="muted" id="count">Đang tải...</div></div>
+  <div class="row"><button id="export" type="button">Xuất Excel</button><a class="btn primary" href="bao-cao-ky-thuat.html">＋ Báo cáo sự cố</a></div></div>
 <section class="card"><div class="row">
-  <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" placeholder="Mã, tiêu đề, hệ thống, nguyên nhân"></div>
+  <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã báo cáo, chủ đề, mã máy, tên máy, người lập" autocomplete="off"></div>
   <div><label for="appr">Duyệt</label><select id="appr"><option value="">Tất cả</option><option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt</option><option value="rejected">Bị từ chối</option></select></div>
-  <div><label for="state">Tình trạng</label><select id="state"><option value="">Tất cả</option><option value="open">Còn tồn</option><option value="done">Đã khắc phục</option></select></div>
+  <div><label for="state">Tình trạng</label><select id="state"><option value="">Tất cả</option><option value="open">Đang xử lý</option><option value="done">Đã hoàn thành</option></select></div>
   <div><label for="sect">Bộ phận</label><select id="sect"><option value="">Tất cả</option></select></div>
-  <div><label for="sys">Mã máy</label><select id="sys"><option value="">Tất cả</option></select></div>
+  <div><label for="mc">Mã máy</label><input id="mc" list="mcl" autocomplete="off" placeholder="Tất cả"><datalist id="mcl"></datalist></div>
   <div><label for="from">Từ ngày</label><input type="date" id="from"></div>
   <div><label for="to">Đến ngày</label><input type="date" id="to"></div>
-  <div><label><input type="checkbox" id="mine" style="width:auto"> Chỉ của tôi</label></div>
+  <div><label><input type="checkbox" id="mine"> Chỉ của tôi</label></div>
+  <button id="reset" type="button">Đặt lại</button>
 </div></section>
-<section class="card"><div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tiêu đề</th><th>Mã máy / tên máy</th><th>Bắt đầu</th><th>Thời gian khắc phục</th><th>Tình trạng</th><th>Duyệt</th><th>Người báo cáo</th></tr></thead><tbody id="tb"></tbody></table></div>
+<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Chủ đề</th><th>Mã máy / tên máy</th><th>Bắt đầu</th><th>Thời gian stop</th><th>Tình trạng</th><th>Duyệt</th><th>Người lập</th></tr></thead><tbody id="tb"></tbody></table></div>
 <div class="pager"><button id="prev" type="button">Trước</button><span id="pg"></span><button id="next" type="button">Sau</button></div></section>
 </main></div>
 <script>
-let ctx, ALL = [], FILTERED = [], page = 1, size = 20;
-function filtered() {
-  const q = $('#q').value.trim().toLowerCase(), f = $('#from').value, t = $('#to').value;
-  return ALL.filter(r => {
-    if (q && !(`${r.code} ${r.title} ${r.system_name} ${mInfo(r.system_name)?.name || ''} ${r.root_cause || ''} ${r.description || ''}`.toLowerCase().includes(q))) return false;
-    if ($('#appr').value && r.approval !== $('#appr').value) return false;
-    if ($('#state').value === 'open' && r.resolved_at) return false;
-    if ($('#state').value === 'done' && !r.resolved_at) return false;
-    if ($('#sys').value && r.system_name !== $('#sys').value) return false;
-    if ($('#sect').value && (mInfo(r.system_name)?.section || '') !== $('#sect').value) return false;
-    if ($('#mine').checked && r.created_by !== ctx.user.id) return false;
-    const d = r.started_at.slice(0, 10);
-    if (f && d < f) return false; if (t && d > t) return false;
-    return true;
-  });
+let ctx, page = 1, size = 20, total = 0, seq = 0, timer = 0;
+const COLS = 'id,code,title,system_name,section,started_at,resolved_at,stop_minutes,approval,reporter_name,created_by,creator:profiles!created_by(full_name)';
+function build(sel, opts) {
+  let q = sb.from('incidents').select(sel, opts).order('started_at', { ascending: false });
+  const v = id => $('#' + id).value.trim();
+  if (v('appr')) q = q.eq('approval', v('appr'));
+  if (v('state') === 'open') q = q.is('resolved_at', null);
+  if (v('state') === 'done') q = q.not('resolved_at', 'is', null);
+  if (v('sect')) q = q.eq('section', v('sect'));
+  if (v('mc')) q = q.ilike('system_name', v('mc').replace(/[%_,()]/g, ''));
+  if ($('#mine').checked) q = q.eq('created_by', ctx.user.id);
+  if (v('from')) q = q.gte('started_at', new Date(v('from') + 'T00:00:00').toISOString());
+  if (v('to')) q = q.lte('started_at', new Date(v('to') + 'T23:59:59').toISOString());
+  const t = v('q').replace(/[%,()"\\]/g, ' ').trim();
+  if (t) {
+    const codes = (_machines ? _machines.list : []).filter(m => m.name.toLowerCase().includes(t.toLowerCase())).slice(0, 30).map(m => '"' + m.code + '"');
+    q = q.or([`code.ilike.%${t}%`, `title.ilike.%${t}%`, `system_name.ilike.%${t}%`, `reporter_name.ilike.%${t}%`, `description.ilike.%${t}%`, codes.length ? `system_name.in.(${codes.join(',')})` : ''].filter(Boolean).join(','));
+  }
+  return q;
 }
-function render() {
-  FILTERED = filtered();
-  const pages = Math.max(1, Math.ceil(FILTERED.length / size)); page = Math.min(page, pages);
-  const slice = FILTERED.slice((page - 1) * size, page * size);
-  $('#count').textContent = `${FILTERED.length} / ${ALL.length} sự cố`;
-  $('#tb').innerHTML = slice.length ? slice.map(r => `<tr class="click" data-id="${r.id}">
-    <td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${esc(r.system_name)}<div class="muted">${esc(mInfo(r.system_name)?.name || '')}</div></td>
-    <td>${fmt(r.started_at)}</td><td>${r.resolved_at ? fmtDur(hoursBetween(r.started_at, r.resolved_at)) : '—'}</td>
-    <td>${stateBadge(r)}</td><td>${apprBadge(r.approval)}</td><td>${esc(r.creator?.full_name || '')}</td></tr>`).join('')
+async function load() {
+  const my = ++seq;
+  $('#tb').innerHTML = '<tr><td colspan="8"><span class="skel" style="width:80%"></span></td></tr>';
+  const { data, error, count } = await build(COLS, { count: 'exact' }).range((page - 1) * size, page * size - 1);
+  if (my !== seq) return;
+  if (error) { $('#tb').innerHTML = `<tr><td colspan="8" class="error">${esc(error.message)}</td></tr>`; return; }
+  total = count || 0;
+  const pages = Math.max(1, Math.ceil(total / size));
+  if (page > pages) { page = pages; return load(); }
+  $('#count').textContent = total ? `${total} sự cố` : 'Không có sự cố nào';
+  $('#tb').innerHTML = data.length ? data.map(r => {
+    const stop = r.stop_minutes != null ? r.stop_minutes + ' phút' : (r.resolved_at ? fmtDur(hoursBetween(r.started_at, r.resolved_at)) : '—');
+    return `<tr class="click" data-id="${r.id}"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${esc(r.system_name)}<div class="muted">${esc(mInfo(r.system_name)?.name || '')}</div></td>
+    <td>${fmt(r.started_at)}</td><td>${stop}</td><td>${stateBadge(r)}</td><td>${apprBadge(r.approval)}</td><td>${esc(r.reporter_name || r.creator?.full_name || '')}</td></tr>`; }).join('')
     : '<tr><td colspan="8" class="empty">Không có sự cố nào khớp bộ lọc. Thử bỏ bớt bộ lọc hoặc báo cáo sự cố mới.</td></tr>';
-  $('#pg').textContent = `Trang ${page}/${pages}`;
-  $('#prev').disabled = page <= 1; $('#next').disabled = page >= pages;
+  $('#pg').textContent = `Trang ${page}/${pages}`; $('#prev').disabled = page <= 1; $('#next').disabled = page >= pages;
   $$('#tb tr.click').forEach(tr => tr.onclick = () => location.href = 'incident-detail.html?id=' + tr.dataset.id);
 }
+const soon = () => { clearTimeout(timer); page = 1; timer = setTimeout(load, 300); };
 const r2 = v => v == null ? '' : +v.toFixed(2);
-function exportXlsx() {
-  if (!FILTERED.length) return toast('Không có dữ liệu để xuất.');
-  const rows = FILTERED.map(r => ({
-    'Mã báo cáo': r.code, 'Ngày lập': r.report_date || '', 'Người lập': r.reporter_name || r.creator?.full_name || '',
-    'Chủ đề': r.title, 'Mã máy': r.system_name, 'Tên máy': mInfo(r.system_name)?.name || '', 'Bộ phận': mInfo(r.system_name)?.section || '',
-    'Bắt đầu': fmt(r.started_at), 'Hoàn thành': fmt(r.resolved_at),
-    'Thời gian stop (phút)': r.stop_minutes ?? '',
-    'Thời gian khắc phục (giờ)': r.resolved_at ? r2(hoursBetween(r.started_at, r.resolved_at)) : '',
-    'Duyệt': APPR[r.approval], 'Ghi chú duyệt': r.review_note || '',
-    'Mô tả nội dung': r.description || '', 'Hành động': r.resolution || '', 'Vật tư & nguyên liệu': r.materials || '', 'Chi phí linh kiện (đ)': +r.parts_cost || 0,
-    'Hoàn thành & áp dụng': r.completion || '', 'Người xử lý': r.handlers || '', 'Manpower (giờ)': r.manpower ?? '', 'Người xác nhận': r.confirmer || ''
-  }));
-  const m = computeMetrics(FILTERED.filter(r => r.approval === 'approved'));
-  const sum = [{ 'Mã máy': 'Tất cả', 'Tên máy': '', 'Số sự cố đã khắc phục': m.resolvedCount, 'MTTR (giờ)': r2(m.mttr), 'MTBF (giờ)': r2(m.mtbf) },
-    ...m.systems.map(s => ({ 'Mã máy': s.name, 'Tên máy': mInfo(s.name)?.name || '', 'Số sự cố đã khắc phục': s.count, 'MTTR (giờ)': r2(s.mttr), 'MTBF (giờ)': r2(s.mtbf) }))];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Sự cố');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), 'MTTR-MTBF');
-  XLSX.writeFile(wb, `su-co-${new Date().toLocaleDateString('sv-SE')}.xlsx`);
+async function exportXlsx() {
+  const btn = $('#export'); btn.disabled = true;
+  try {
+    toast('Đang chuẩn bị file Excel...');
+    const [, ] = await Promise.all([loadLib(XLSX_URL), Promise.resolve()]);
+    const rows = []; for (let from = 0; ; from += 1000) {
+      const { data, error } = await build('*, creator:profiles!created_by(full_name)').range(from, from + 999);
+      if (error) throw new Error(error.message); rows.push(...data); if (data.length < 1000) break;
+    }
+    if (!rows.length) return toast('Không có dữ liệu để xuất.');
+    const cost = {}; for (let i = 0; i < rows.length; i += 150) {
+      const { data } = await sb.from('incident_costs').select('incident_id,cost').in('incident_id', rows.slice(i, i + 150).map(r => r.id)); (data || []).forEach(c => cost[c.incident_id] = +c.cost);
+    }
+    const out = rows.map(r => ({
+      'Mã báo cáo': r.code, 'Ngày lập': r.report_date || '', 'Người lập': r.reporter_name || r.creator?.full_name || '',
+      'Chủ đề': r.title, 'Mã máy': r.system_name, 'Tên máy': mInfo(r.system_name)?.name || '', 'Bộ phận': r.section || mInfo(r.system_name)?.section || '',
+      'Bắt đầu': fmt(r.started_at), 'Hoàn thành': fmt(r.resolved_at), 'Thời gian stop (phút)': r.stop_minutes ?? '',
+      'Thời gian khắc phục (giờ)': r.resolved_at ? r2(hoursBetween(r.started_at, r.resolved_at)) : '',
+      'Duyệt': APPR[r.approval], 'Ghi chú duyệt': r.review_note || '', 'Mô tả nội dung': r.description || '', 'Hành động': r.resolution || '',
+      'Vật tư & nguyên liệu': r.materials || '', 'Chi phí linh kiện (đ)': cost[r.id] || 0, 'Hoàn thành & áp dụng': r.completion || '',
+      'Người xử lý': r.handlers || '', 'Manpower (giờ)': r.manpower ?? '', 'Người xác nhận': r.confirmer || '' }));
+    const m = computeMetrics(rows.filter(r => r.approval === 'approved'));
+    const sum = [{ 'Mã máy': 'Tất cả', 'Tên máy': '', 'Số sự cố đã khắc phục': m.resolvedCount, 'MTTR (giờ)': r2(m.mttr), 'MTBF (giờ)': r2(m.mtbf) },
+      ...m.systems.map(s => ({ 'Mã máy': s.name, 'Tên máy': mInfo(s.name)?.name || '', 'Số sự cố đã khắc phục': s.count, 'MTTR (giờ)': r2(s.mttr), 'MTBF (giờ)': r2(s.mtbf) }))];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out), 'Sự cố');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), 'MTTR-MTBF');
+    XLSX.writeFile(wb, `su-co-${new Date().toLocaleDateString('sv-SE')}.xlsx`);
+    toast(`Đã xuất ${out.length} dòng.`);
+  } catch (e) { toast('Không xuất được: ' + e.message); }
+  btn.disabled = false;
 }
 (async () => {
   ctx = await requireAuth({ active: 'list' });
   size = +ctx.profile.settings.page_size || 20;
   const mc = await loadMachines();
   $('#sect').innerHTML += mc.sections.map(s => `<option>${esc(s)}</option>`).join('');
-  if (qs('approval')) $('#appr').value = qs('approval');
-  if (qs('state')) $('#state').value = qs('state');
-  const { data, error } = await sb.from('incidents').select('*, creator:profiles!created_by(full_name)').order('started_at', { ascending: false }).limit(5000);
-  if (error) { $('#tb').innerHTML = `<tr><td colspan="8" class="error">${esc(error.message)}</td></tr>`; return; }
-  ALL = data;
-  $('#sys').innerHTML += [...new Set(ALL.map(r => r.system_name))].sort().map(n => `<option value="${esc(n)}">${esc(machLabel(n))}</option>`).join('');
-  $$('.card input,.card select').forEach(el => el.addEventListener('input', () => { page = 1; render(); }));
-  $('#prev').onclick = () => { page--; render(); }; $('#next').onclick = () => { page++; render(); };
-  $('#export').onclick = exportXlsx; render();
+  $('#mcl').innerHTML = mc.list.map(m => `<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('');
+  if (qs('approval')) $('#appr').value = qs('approval'); if (qs('state')) $('#state').value = qs('state'); if (qs('mine')) $('#mine').checked = true;
+  ['appr', 'state', 'sect', 'from', 'to', 'mine'].forEach(i => $('#' + i).addEventListener('change', soon));
+  ['q', 'mc'].forEach(i => $('#' + i).addEventListener('input', soon));
+  $('#reset').onclick = () => { ['q', 'mc', 'appr', 'state', 'sect', 'from', 'to'].forEach(i => $('#' + i).value = ''); $('#mine').checked = false; soon(); };
+  $('#prev').onclick = () => { page--; load(); }; $('#next').onclick = () => { page++; load(); };
+  $('#export').onclick = exportXlsx; load();
 })();
 </script></body></html>

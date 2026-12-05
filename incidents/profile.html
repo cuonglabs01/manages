@@ -2,9 +2,12 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="common.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
 <title>Hồ sơ | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
 <div class="head"><div><h1>Hồ sơ của tôi</h1><div class="muted" id="role"></div></div></div>
@@ -20,13 +23,37 @@
   <div><label for="psize">Số dòng mỗi trang</label><select id="psize"><option>10</option><option>20</option><option>50</option><option>100</option></select></div>
   <div class="full"><button class="primary">Lưu cài đặt</button></div></form></section>
 </div>
-<section class="card" style="margin-top:1rem"><h2>Đổi mật khẩu</h2><form id="pw" class="row"><div><label for="np">Mật khẩu mới (tối thiểu 8 ký tự)</label><input id="np" type="password" autocomplete="new-password"></div><button class="primary">Đổi mật khẩu</button></form><div class="error" id="perr" role="alert"></div></section>
+<section class="card" style="margin-top:1rem"><h2>Đổi mật khẩu</h2><form id="pw" class="row"><div><label for="np">Mật khẩu mới (tối thiểu 10 ký tự)</label><input id="np" type="password" autocomplete="new-password"><div class="pw-meter"><i id="pwm"></i></div></div><button class="primary">Đổi mật khẩu</button></form><div class="error" id="perr" role="alert"></div></section>
+<section class="card"><h2>Xác thực 2 lớp (khuyên dùng cho quản trị viên)</h2><div id="mfa"><span class="skel" style="width:50%"></span></div></section>
 <section class="card"><h2>Gợi ý cho bạn</h2><div id="tips"></div></section>
 <section class="card"><div class="head" style="margin:0 0 .5rem"><h2 style="margin:0">Lịch sử đã nhập</h2><a href="incidents.html">Mở danh sách để lọc và xuất Excel</a></div>
-  <div class="muted" id="sum"></div><div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tiêu đề</th><th>Hệ thống</th><th>Bắt đầu</th><th>Tình trạng</th><th>Duyệt</th></tr></thead><tbody id="hist"></tbody></table></div></section>
+  <div class="muted" id="sum"></div><div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Tiêu đề</th><th>Hệ thống</th><th>Bắt đầu</th><th>Tình trạng</th><th>Duyệt</th></tr></thead><tbody id="hist"></tbody></table></div></section>
 </main></div>
 <script>
 let ctx, mine = [];
+async function mfaRender() {
+  const el = $('#mfa'), { data, error } = await sb.auth.mfa.listFactors();
+  if (error) { el.innerHTML = '<div class="muted">Không tải được thông tin xác thực 2 lớp.</div>'; return; }
+  const ver = (data.totp || []).filter(f => f.status === 'verified');
+  if (ver.length) {
+    el.innerHTML = '<p><span class="badge b-ok">Đang bật</span> Mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng xác thực.</p><button class="danger" id="mfaoff" type="button">Tắt xác thực 2 lớp</button>';
+    $('#mfaoff').onclick = async () => { if (!confirm('Tắt xác thực 2 lớp?')) return; const r = await sb.auth.mfa.unenroll({ factorId: ver[0].id }); if (r.error) return toast(r.error.message); toast('Đã tắt xác thực 2 lớp'); mfaRender(); };
+    return;
+  }
+  el.innerHTML = '<p class="muted">Dùng ứng dụng như Google Authenticator hoặc Microsoft Authenticator. Sau khi bật, mỗi lần đăng nhập cần thêm mã 6 số.</p><button class="primary" id="mfaon" type="button">Bật xác thực 2 lớp</button>';
+  $('#mfaon').onclick = async () => {
+    for (const f of (data.all || []).filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
+    const e = await sb.auth.mfa.enroll({ factorType: 'totp' }); if (e.error) return toast(e.error.message);
+    el.innerHTML = `<p>Quét mã QR bằng ứng dụng xác thực, rồi nhập mã 6 số:</p><img src="${e.data.totp.qr_code}" alt="Mã QR xác thực 2 lớp" width="180" height="180" style="background:#fff;padding:6px;border-radius:8px"><p class="muted">Hoặc nhập khóa thủ công: <code>${esc(e.data.totp.secret)}</code></p>
+      <div class="row"><div><label for="mcode">Mã 6 số</label><input id="mcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><button class="primary" id="mver" type="button">Xác nhận</button></div><div class="error" id="merr" role="alert"></div>`;
+    $('#mver').onclick = async () => {
+      const ch = await sb.auth.mfa.challenge({ factorId: e.data.id }); if (ch.error) { $('#merr').textContent = ch.error.message; return; }
+      const v = await sb.auth.mfa.verify({ factorId: e.data.id, challengeId: ch.data.id, code: $('#mcode').value.trim() });
+      if (v.error) { $('#merr').textContent = 'Mã không đúng hoặc đã hết hạn.'; return; }
+      toast('Đã bật xác thực 2 lớp'); mfaRender();
+    };
+  };
+}
 async function tips() {
   const out = [], open = mine.filter(r => !r.resolved_at && r.approval !== 'rejected'), rej = mine.filter(r => r.approval === 'rejected');
   rej.forEach(r => out.push(`<div class="sug"><b>Cần sửa:</b> <a href="bao-cao-ky-thuat.html?edit=${r.id}">${esc(r.code)} ${esc(r.title)}</a><div class="muted">${esc(r.review_note || 'Không có ghi chú')}</div></div>`));
@@ -51,7 +78,7 @@ async function tips() {
   $('#sum').textContent = `Tổng ${mine.length} báo cáo: ${c('approved')} đã duyệt, ${c('pending')} chờ duyệt, ${c('rejected')} bị từ chối.`;
   $('#hist').innerHTML = mine.length ? mine.slice(0, 10).map(r => `<tr class="click" onclick="location.href='incident-detail.html?id=${r.id}'"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${esc(r.system_name)}</td><td>${fmt(r.started_at)}</td><td>${stateBadge(r)}</td><td>${apprBadge(r.approval)}</td></tr>`).join('')
     : '<tr><td colspan="6" class="empty">Bạn chưa nhập báo cáo nào. <a href="bao-cao-ky-thuat.html">Báo cáo sự cố đầu tiên</a></td></tr>';
-  tips();
+  tips(); pwMeter($('#np'), $('#pwm')); mfaRender();
   $('#pf').onsubmit = async e => { e.preventDefault();
     const { error } = await sb.from('profiles').update({ full_name: $('#name').value.trim(), department: $('#dept').value.trim() || null, phone: $('#phone').value.trim() || null }).eq('id', ctx.user.id);
     toast(error ? error.message : 'Đã lưu thông tin.'); };
@@ -60,7 +87,7 @@ async function tips() {
     const { error } = await sb.from('profiles').update({ settings }).eq('id', ctx.user.id);
     if (error) return toast(error.message); Object.assign(st, settings); applyTheme(settings.theme); toast('Đã lưu cài đặt.'); };
   $('#pw').onsubmit = async e => { e.preventDefault(); $('#perr').textContent = '';
-    const v = $('#np').value; if (v.length < 8) return $('#perr').textContent = 'Mật khẩu cần ít nhất 8 ký tự.';
+    const v = $('#np').value; const pe = pwError(v); if (pe) return $('#perr').textContent = pe;
     const { error } = await sb.auth.updateUser({ password: v });
     if (error) return $('#perr').textContent = error.message; $('#np').value = ''; toast('Đã đổi mật khẩu.'); };
 })();

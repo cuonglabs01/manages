@@ -2,17 +2,21 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="common.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
 <title>Duyệt và tồn đọng | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
 <div class="head"><div><h1>Duyệt và tồn đọng</h1><div class="muted">Báo cáo nhân viên gửi lên và các sự cố chưa khắc phục.</div></div></div>
 <div class="row" id="tabs" style="margin-bottom:1rem"></div>
-<section class="card"><div class="tablewrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div></section>
+<section class="card"><div class="tablewrap"><table class="rt"><thead id="th"></thead><tbody id="tb"></tbody></table></div></section>
 </main></div>
 <script>
 let ctx, ALL = [], tab = 'pending';
+const sla = t => { const h = hoursBetween(t, new Date()); return fmtDur(h) + (h > 48 ? ' ' + badge('b-bad', 'quá 48h') : h > 24 ? ' ' + badge('b-warn', 'quá 24h') : ''); };
 const TABS = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Bị từ chối' };
 const sel = {
   pending: r => r.approval === 'pending',
@@ -20,6 +24,8 @@ const sel = {
   rejected: r => r.approval === 'rejected' };
 async function act(rid, status) {
   let note = null;
+  const rep = ALL.find(x => x.id === rid);
+  if (status === 'approved' && rep && !rep.resolved_at && !confirm('Sự cố này chưa có giờ hoàn thành (đang xử lý). Vẫn duyệt?')) return;
   if (status === 'rejected') { note = prompt('Lý do từ chối (nhân viên sẽ thấy nội dung này):'); if (!note || !note.trim()) return toast('Cần nhập lý do từ chối.'); }
   const { error } = await sb.from('incidents').update({ approval: status, review_note: note, reviewed_by: ctx.user.id, reviewed_at: new Date().toISOString() }).eq('id', rid);
   if (error) return toast(error.message);
@@ -30,8 +36,8 @@ function render() {
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   const rows = ALL.filter(sel[tab]).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   $('#th').innerHTML = `<tr><th>Mã</th><th>Tiêu đề</th><th>Mã máy / tên máy</th><th>Người báo cáo</th><th>${tab === 'pending' ? 'Đã chờ' : 'Gửi lúc'}</th><th></th></tr>`;
-  $('#tb').innerHTML = rows.length ? rows.map(r => `<tr><td><a href="incident-detail.html?id=${r.id}">${esc(r.code)}</a></td><td>${esc(r.title)}${tab === 'rejected' && r.review_note ? `<div class="muted">${esc(r.review_note)}</div>` : ''}</td><td>${esc(r.system_name)}<div class="muted">${esc(mInfo(r.system_name)?.name || '')}</div></td>
-    <td>${esc(r.reporter_name || r.creator?.full_name || '')}</td><td>${tab === 'pending' ? fmtDur(hoursBetween(r.created_at, new Date())) : fmt(r.created_at)}</td>
+  $('#tb').innerHTML = rows.length ? rows.map(r => `<tr><td><a href="incident-detail.html?id=${r.id}">${esc(r.code)}</a></td><td>${esc(r.title)}${tab === 'rejected' && r.review_note ? `<div class="muted">${esc(r.review_note)}</div>` : ''}</td><td>${esc(r.system_name)}<div class="muted">${esc(mInfo(r.system_name)?.name || '')}</div>${r.resolved_at ? '' : badge('b-warn', 'đang xử lý')}</td>
+    <td>${esc(r.reporter_name || r.creator?.full_name || '')}</td><td>${tab === 'pending' ? sla(r.created_at) : fmt(r.created_at)}</td>
     <td>${r.approval === 'pending' ? `<div class="row"><button class="ok" data-a="${r.id}">Duyệt</button><button class="danger" data-r="${r.id}">Từ chối</button></div>` : apprBadge(r.approval)}</td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">${tab === 'pending' ? 'Không có báo cáo nào đang chờ duyệt.' : tab === 'approved' ? 'Chưa có báo cáo nào được duyệt.' : 'Không có báo cáo bị từ chối.'}</td></tr>`;
   $$('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a, 'approved'));

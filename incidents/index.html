@@ -1,84 +1,136 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="common.js"></script>
-<title>Tổng quan | Quản lý sự cố</title></head>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script><title>Tổng quan | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
-<div class="head"><div><h1>Tổng quan sự cố</h1><div class="muted">Chỉ sự cố đã duyệt được tính vào MTTR và MTBF.</div></div>
-  <a class="btn primary" href="bao-cao-ky-thuat.html">Báo cáo sự cố mới</a></div>
+<div class="head"><div><h1>Tổng quan</h1><div class="muted" id="sub">Việc cần làm và tình hình sự cố.</div></div>
+  <div class="row"><a class="btn primary" href="bao-cao-ky-thuat.html">＋ Báo cáo sự cố</a></div></div>
+
+<section class="card"><h2>Việc cần làm</h2><div id="todo"><span class="skel" style="width:60%"></span></div></section>
+
 <section class="card"><div class="row">
-  <div><label for="from">Từ ngày</label><input type="date" id="from"></div>
-  <div><label for="to">Đến ngày</label><input type="date" id="to"></div>
-  <div><label for="sys">Mã máy</label><select id="sys"><option value="">Tất cả</option></select></div>
-  <button id="apply" class="primary" type="button">Áp dụng</button></div></section>
-<div class="kpis" id="kpis"></div>
+  <div><label>Kỳ thống kê</label><div class="seg" id="per"><button type="button" data-d="7">7 ngày</button><button type="button" data-d="30" class="on">30 ngày</button><button type="button" data-d="90">90 ngày</button><button type="button" data-d="365">12 tháng</button></div></div>
+  <div><label for="fsec">Bộ phận</label><select id="fsec"><option value="">Tất cả</option></select></div>
+  <div><label for="fmc">Mã máy</label><input id="fmc" list="mcl" placeholder="Tất cả" autocomplete="off"><datalist id="mcl"></datalist></div></div></section>
+
+<div class="kpis" id="kpis"><div><span class="skel"></span></div><div><span class="skel"></span></div><div><span class="skel"></span></div><div><span class="skel"></span></div><div><span class="skel"></span></div></div>
 <div class="muted" id="usage" style="margin:-.4rem 0 1rem"></div>
-<section class="card"><h2>Thời gian ngừng hoạt động theo hệ thống</h2>
-  <div class="muted">Mỗi vạch đỏ là một lần sự cố, từ lúc hỏng đến lúc khắc phục. Vạch sọc là sự cố còn tồn.</div>
-  <div class="tl" id="tl"></div><div class="tl-axis" id="axis"></div></section>
+
 <div class="grid2">
-  <section class="card"><h2>Theo bộ phận</h2><div id="bySev"></div></section>
-  <section class="card"><h2>Theo tháng</h2><div id="byMonth"></div></section></div>
-<section class="card" style="margin-top:1rem"><h2>MTTR và MTBF theo hệ thống</h2>
-  <div class="tablewrap"><table><thead><tr><th>Mã máy / tên máy</th><th>Số sự cố đã khắc phục</th><th>MTTR</th><th>MTBF</th></tr></thead><tbody id="sysT"></tbody></table></div>
-  <p class="muted">MTTR: thời gian khắc phục trung bình (từ lúc hỏng đến khi xong). MTBF: thời gian chạy ổn định trung bình giữa hai sự cố liên tiếp của cùng hệ thống, cần từ 2 sự cố trở lên.</p></section>
+  <section class="card"><h2>Máy dừng nhiều giờ nhất</h2><div id="pareto"></div></section>
+  <section class="card"><h2>Giờ dừng theo bộ phận</h2><div id="bySec"></div></section></div>
+<div class="grid2">
+  <section class="card"><h2>Số sự cố theo tháng</h2><div id="byMonth"></div></section>
+  <section class="card"><h2>Cảnh báo</h2><div id="alerts"></div></section></div>
+<section class="card"><h2>Chỉ số theo máy</h2><div class="tablewrap"><table class="rt"><thead><tr><th>Mã máy / tên máy</th><th>Bộ phận</th><th>Sự cố</th><th>Giờ dừng</th><th>MTTR</th><th>MTBF</th><th>Chi phí linh kiện</th></tr></thead><tbody id="tbM"></tbody></table></div>
+  <p class="muted">MTTR: thời gian khắc phục trung bình. MTBF: thời gian chạy ổn định trung bình giữa hai sự cố liên tiếp của cùng máy (cần từ 2 sự cố trở lên). Chỉ tính báo cáo đã duyệt và đã hoàn thành.</p></section>
+<section class="card"><div class="head" style="margin:0 0 .4rem"><h2 style="margin:0">Hoạt động gần đây</h2><a href="activity.html">Xem tất cả</a></div><div id="recent"></div></section>
 </main></div>
 <script>
-let ALL = [];
-const dstr = d => d.toLocaleDateString('sv-SE');
-function bars(el, entries) {
-  const max = Math.max(1, ...entries.map(e => e[1]));
-  el.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><i style="width:${v / max * 100}%"></i><b>${v}</b></div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
+let ctx, days = 30, DATA = null;
+const vnd = n => Math.round(+n || 0).toLocaleString('vi-VN') + ' đ';
+const vndS = n => { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' tr' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n)); };
+const hrs = h => h == null ? '—' : fmtDur(h);
+const sectionOf = c => mInfo(c)?.section || 'Khác';
+function bars(el, entries, fmtv) {
+  const max = Math.max(1e-9, ...entries.map(e => e[1]));
+  el.innerHTML = entries.length ? entries.map(([k, v, t]) => `<div class="bar" title="${esc(t || k)}"><span>${esc(k)}</span><i style="width:${Math.max(1, v / max * 100)}%"></i><b>${esc(fmtv ? fmtv(v) : v)}</b></div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
+}
+function delta(cur, prev, upBad = true) {
+  if (cur == null || prev == null || prev === 0) return '';
+  const p = (cur - prev) / Math.abs(prev) * 100; if (Math.abs(p) < 1) return '<span class="delta flat">≈ như kỳ trước</span>';
+  const up = p > 0, bad = up === upBad;
+  return `<span class="delta ${bad ? 'up' : 'down'}" title="So với kỳ trước">${up ? '▲' : '▼'} ${Math.abs(p).toFixed(0)}%</span>`;
+}
+function agg(d, sec, mc) {
+  let L = d.by_system || [];
+  if (sec) L = L.filter(s => sectionOf(s.system) === sec);
+  if (mc) L = L.filter(s => s.system.toUpperCase() === mc.toUpperCase());
+  if (!sec && !mc) return { n: d.total, downtime: d.downtime_h, mttr: d.mttr_h, mtbf: d.mtbf_h, cost: d.cost, L };
+  const done = L.reduce((a, s) => a + s.done_n, 0), gaps = L.reduce((a, s) => a + (s.mtbf_h != null ? Math.max(s.done_n - 1, 1) : 0), 0);
+  return { n: L.reduce((a, s) => a + s.n, 0), downtime: L.reduce((a, s) => a + +s.downtime_h, 0), cost: L.reduce((a, s) => a + +s.cost, 0),
+    mttr: done ? L.reduce((a, s) => a + (s.mttr_h || 0) * s.done_n, 0) / done : null,
+    mtbf: gaps ? L.reduce((a, s) => a + (s.mtbf_h != null ? s.mtbf_h * Math.max(s.done_n - 1, 1) : 0), 0) / gaps : null, cost2: 0, L };
 }
 function render() {
-  const f = new Date($('#from').value + 'T00:00:00'), t = new Date($('#to').value + 'T23:59:59'), sys = $('#sys').value;
-  const bySys = ALL.filter(r => !sys || r.system_name === sys);
-  const rows = bySys.filter(r => { const s = new Date(r.started_at); return s >= f && s <= t; });
-  const m = computeMetrics(rows.filter(r => r.approval === 'approved'));
-  const rejected = bySys.filter(r => r.approval === 'rejected').length;
-  const pending = bySys.filter(r => r.approval === 'pending').length;
+  if (!DATA) return;
+  const sec = $('#fsec').value, mc = $('#fmc').value.trim();
+  const c = agg(DATA.cur, sec, mc), p = agg(DATA.prev, sec, mc), d = DATA.cur;
   $('#kpis').innerHTML = `
-    <div><b>${rows.length}</b><span>Sự cố trong kỳ</span></div>
-    <div class="${pending ? 'bad' : ''}"><b>${pending}</b><span>Chờ duyệt</span></div>
-    <div><b>${rejected}</b><span>Bị từ chối</span></div>
-    <div><b>${fmtDur(m.mttr)}</b><span>MTTR</span></div>
-    <div><b>${fmtDur(m.mtbf)}</b><span>MTBF</span></div>`;
-  // dòng thời gian
-  const t0 = f.getTime(), t1 = t.getTime(), span = Math.max(1, t1 - t0);
-  const names = Object.entries(rows.reduce((o, r) => (o[r.system_name] = (o[r.system_name] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
-  $('#tl').innerHTML = names.length ? names.map(n => {
-    const segs = rows.filter(r => r.system_name === n && r.approval !== 'rejected').map(r => {
-      const a = Math.max(t0, new Date(r.started_at).getTime()), b = Math.min(t1, r.resolved_at ? new Date(r.resolved_at).getTime() : Date.now());
-      return `<a class="tl-seg ${r.resolved_at ? '' : 'open'}" href="incident-detail.html?id=${r.id}" title="${esc(r.code + ': ' + r.title)}" style="left:${(a - t0) / span * 100}%;width:${Math.max(0.4, (b - a) / span * 100)}%"></a>`;
-    }).join('');
-    return `<div class="tl-row"><span title="${esc(machLabel(n))}">${esc(n)}</span><div class="tl-track">${segs}</div></div>`;
-  }).join('') : '<div class="empty">Không có sự cố trong khoảng thời gian này.</div>';
-  $('#axis').innerHTML = `<span>${f.toLocaleDateString('vi-VN')}</span><span>${t.toLocaleDateString('vi-VN')}</span>`;
-  const secs = {};
-  rows.forEach(r => { const s = mInfo(r.system_name)?.section || 'Khác'; secs[s] = (secs[s] || 0) + 1; });
-  bars($('#bySev'), Object.entries(secs).sort((a, b) => b[1] - a[1]).slice(0, 10));
-  const months = {};
-  rows.forEach(r => { const k = r.started_at.slice(0, 7); months[k] = (months[k] || 0) + 1; });
-  bars($('#byMonth'), Object.entries(months).sort().slice(-12));
-  $('#sysT').innerHTML = m.systems.length ? m.systems.map(s => `<tr><td>${esc(s.name)}<div class="muted">${esc(mInfo(s.name)?.name || '')}</div></td><td>${s.count}</td><td>${fmtDur(s.mttr)}</td><td>${fmtDur(s.mtbf)}</td></tr>`).join('')
-    : '<tr><td colspan="4" class="empty">Chưa có sự cố đã duyệt và đã khắc phục trong kỳ này.</td></tr>';
+    <div><b>${c.n}</b><span>Sự cố trong kỳ ${delta(c.n, p.n)}</span></div>
+    <div><b>${(+c.downtime).toFixed(1)} giờ</b><span>Dừng máy ${delta(c.downtime, p.downtime)}</span></div>
+    <div><b>${hrs(c.mttr)}</b><span>MTTR ${delta(c.mttr, p.mttr)}</span></div>
+    <div><b>${hrs(c.mtbf)}</b><span>MTBF ${delta(c.mtbf, p.mtbf, false)}</span></div>
+    <div><b>${vnd(c.cost)}</b><span>Chi phí linh kiện ${delta(c.cost, p.cost)}</span></div>`;
+  const L = c.L;
+  bars($('#pareto'), L.filter(s => s.downtime_h > 0).slice(0, 10).map(s => [s.system, +s.downtime_h, s.system + ' — ' + (mInfo(s.system)?.name || '')]), v => v.toFixed(1) + ' giờ');
+  const secs = {}; L.forEach(s => secs[sectionOf(s.system)] = (secs[sectionOf(s.system)] || 0) + +s.downtime_h);
+  bars($('#bySec'), Object.entries(secs).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10), v => v.toFixed(1) + ' giờ');
+  bars($('#byMonth'), (d.by_month || []).slice(-12).map(m => [m.m, m.n]), null);
+  $('#tbM').innerHTML = L.length ? L.map(s => `<tr><td>${esc(s.system)}<div class="muted">${esc(mInfo(s.system)?.name || '')}</div></td><td>${esc(mInfo(s.system)?.section || '')}</td><td>${s.n}</td><td>${(+s.downtime_h).toFixed(1)} giờ</td><td>${hrs(s.mttr_h)}</td><td>${hrs(s.mtbf_h)}</td><td>${vnd(s.cost)}</td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">Chưa có sự cố nào trong kỳ này.</td></tr>';
+  // cảnh báo
+  const A = [];
+  (d.repeat30 || []).forEach(r => A.push(['🔁', `Máy ${esc(r.system)} hỏng ${r.n} lần trong 30 ngày`, 'incidents.html']));
+  const all = agg(d, '', ''), pall = agg(DATA.prev, '', '');
+  if (all.mtbf != null && pall.mtbf != null && all.mtbf < pall.mtbf * 0.8) A.push(['📉', `MTBF giảm ${((1 - all.mtbf / pall.mtbf) * 100).toFixed(0)}% so với kỳ trước`, '']);
+  if (pall.downtime > 0 && all.downtime > pall.downtime * 1.3) A.push(['⏱️', `Giờ dừng máy tăng ${((all.downtime / pall.downtime - 1) * 100).toFixed(0)}% so với kỳ trước`, '']);
+  if (all.mttr != null && pall.mttr != null && all.mttr > pall.mttr * 1.3) A.push(['🛠️', `MTTR tăng ${((all.mttr / pall.mttr - 1) * 100).toFixed(0)}% so với kỳ trước`, '']);
+  if (pall.cost > 0 && all.cost > pall.cost * 1.5) A.push(['💸', `Chi phí linh kiện tăng ${((all.cost / pall.cost - 1) * 100).toFixed(0)}% so với kỳ trước`, 'parts.html']);
+  if (ctx.profile.role === 'admin') {
+    if (d.zero_price_lines) A.push(['🔧', `${d.zero_price_lines} dòng linh kiện có đơn giá 0, cần cập nhật danh mục`, 'parts.html']);
+    if (d.offcat_lines) A.push(['🔧', `${d.offcat_lines} dòng linh kiện ngoài danh mục, nên thêm vào danh mục`, 'parts.html']);
+    const unk = (d.by_system || []).filter(s => !mInfo(s.system)); if (unk.length) A.push(['🏭', `${unk.length} mã máy chưa có trong danh mục máy (${unk.slice(0, 3).map(s => esc(s.system)).join(', ')}${unk.length > 3 ? '...' : ''})`, 'machines.html']);
+  }
+  $('#alerts').innerHTML = A.length ? A.map(([ic, t, u]) => `<div class="todo"><span class="ic">${ic}</span><div>${t}</div>${u ? `<a class="go" href="${u}">Mở</a>` : ''}</div>`).join('') : '<div class="empty">Không có cảnh báo.</div>';
+}
+function renderTodo(d, extra) {
+  const T = [], me = ctx.user.id, admin = ctx.profile.role === 'admin';
+  const age = t => fmtDur(hoursBetween(t, new Date()));
+  if (admin) {
+    if (d.pending) { const o = d.pending_list[0]; T.push(['✅', `${d.pending} báo cáo đang chờ duyệt`, o ? `Cũ nhất: ${esc(o.code)} (${age(o.created_at)})` : '', 'approvals.html', 'Duyệt ngay']); }
+    if (extra.pendingUsers) T.push(['👤', `${extra.pendingUsers} tài khoản đang chờ kích hoạt`, '', 'users.html', 'Kích hoạt']);
+    if (d.rejected) T.push(['⛔', `${d.rejected} báo cáo bị từ chối, chưa được sửa lại`, '', 'incidents.html?approval=rejected', 'Xem']);
+  } else {
+    (d.mine_rejected || []).forEach(r => T.push(['⛔', `Báo cáo ${esc(r.code)} bị từ chối: cần sửa`, esc(r.review_note || r.title), 'bao-cao-ky-thuat.html?edit=' + r.id, 'Sửa']));
+    if (d.mine_pending) T.push(['⏳', `${d.mine_pending} báo cáo của bạn đang chờ duyệt`, '', 'incidents.html?mine=1&approval=pending', 'Xem']);
+  }
+  if (d.open) { const o = d.open_list[0]; T.push(['🛠️', `${d.open} sự cố đang xử lý (chưa có giờ hoàn thành)`, o ? `Lâu nhất: ${esc(o.code)} ${esc(o.system_name)} (${age(o.started_at)})` : '', 'incidents.html?state=open', 'Xem']); }
+  if (extra.storage && extra.storage.pct >= 80) T.push(['💾', `Dung lượng ảnh và tệp đã dùng ${extra.storage.pct.toFixed(0)}%`, `${extra.storage.files_mb} MB / 1.024 MB`, '', '']);
+  $('#todo').innerHTML = T.length ? T.map(([ic, t, s, u, g]) => `<div class="todo"><span class="ic">${ic}</span><div><b>${t}</b>${s ? `<span class="muted">${s}</span>` : ''}</div>${u ? `<a class="btn sm go" href="${u}">${g}</a>` : ''}</div>`).join('') : '<div class="empty">Không có việc nào cần xử lý. 🎉</div>';
+}
+async function fetchAll() {
+  const sys = null, now = Date.now(), iso = ms => new Date(ms).toISOString();
+  const [cur, prev] = await Promise.all([
+    sb.rpc('dashboard_data', { p_from: iso(now - days * 864e5), p_to: iso(now + 864e5), p_system: sys }),
+    sb.rpc('dashboard_data', { p_from: iso(now - 2 * days * 864e5), p_to: iso(now - days * 864e5), p_system: sys })]);
+  if (cur.error) throw new Error(cur.error.message);
+  return { cur: cur.data, prev: prev.data || { by_system: [], by_month: [] } };
+}
+async function load() {
+  await swr('dash:' + days, fetchAll, (v, cached) => { DATA = v; render(); renderTodo(v.cur, window._extra || {}); });
 }
 (async () => {
-  const ctx = await requireAuth({ active: 'index' });
-  await loadMachines();
-  if (ctx.profile.role === 'admin') sb.from('incident_attachments').select('file_size').limit(100000).then(({ data }) => {
-    if (!data) return;
-    const mb = data.reduce((a, r) => a + (+r.file_size || 0), 0) / 1048576, pct = mb / 1024 * 100;
-    $('#usage').innerHTML = `Dung lượng ảnh và tệp đính kèm: <b>${mb.toFixed(1)} MB</b> / 1.024 MB (gói Free, ${pct.toFixed(1)}%)${pct >= 80 ? ' <span class="badge b-bad">sắp đầy</span>' : ''}`;
-  });
-  $('#from').value = dstr(new Date(Date.now() - 90 * 864e5)); $('#to').value = dstr(new Date());
-  const { data, error } = await sb.from('incidents').select('*').order('started_at', { ascending: false }).limit(5000);
-  if (error) { $('#kpis').innerHTML = `<div class="error">${esc(error.message)}</div>`; return; }
-  ALL = data;
-  $('#sys').innerHTML += [...new Set(ALL.map(r => r.system_name))].sort().map(n => `<option value="${esc(n)}">${esc(machLabel(n))}</option>`).join('');
-  $('#apply').onclick = render; render();
+  ctx = await requireAuth({ active: 'index' });
+  const mc = await loadMachines();
+  $('#fsec').innerHTML += mc.sections.map(s => `<option>${esc(s)}</option>`).join('');
+  $('#mcl').innerHTML = mc.list.map(m => `<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('');
+  $$('#per button').forEach(b => b.onclick = () => { $$('#per button').forEach(x => x.classList.toggle('on', x === b)); days = +b.dataset.d; load(); });
+  $('#fsec').oninput = render; $('#fmc').oninput = render;
+  window._extra = {};
+  if (ctx.profile.role === 'admin') {
+    sb.from('profiles').select('id', { count: 'exact', head: true }).eq('status', 'pending').then(({ count }) => { window._extra.pendingUsers = count || 0; if (DATA) renderTodo(DATA.cur, window._extra); });
+    sb.rpc('admin_usage').then(({ data }) => { if (!data) return; const pct = data.files_mb / 1024 * 100; window._extra.storage = { files_mb: data.files_mb, pct };
+      $('#usage').innerHTML = `Dung lượng ảnh và tệp: <b>${data.files_mb} MB</b> / 1.024 MB (${pct.toFixed(1)}%) · Cơ sở dữ liệu: <b>${data.db_mb} MB</b> / 500 MB (gói Free)`; if (DATA) renderTodo(DATA.cur, window._extra); });
+  }
+  sb.from('activity_feed').select('id,at,kind,title,body,url').order('at', { ascending: false }).limit(8).then(({ data }) => {
+    $('#recent').innerHTML = (data || []).length ? data.map(i => `<div class="todo"><div><b>${esc(i.title)}</b><span class="muted">${esc(i.body || '')}</span></div><span class="muted go">${GH.ago(i.at)}</span></div>`).join('') : '<div class="empty">Chưa có hoạt động nào.</div>'; });
+  try { await load(); } catch (e) { $('#kpis').innerHTML = `<div class="error" style="grid-column:1/-1;padding:1rem">${esc(e.message)}</div>`; }
 })();
 </script></body></html>

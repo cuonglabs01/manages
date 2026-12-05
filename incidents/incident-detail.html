@@ -2,9 +2,12 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="common.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
 <title>Chi tiết sự cố | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
 <div id="top"></div><div id="body"></div>
@@ -80,9 +83,9 @@ async function load() {
     <dt>Người xác nhận</dt><dd>${esc(inc.confirmer || '—')}</dd>
     ${inc.reviewed_at ? `<dt>Duyệt bởi</dt><dd>${esc(inc.reviewer?.full_name || '—')}, ${fmt(inc.reviewed_at)}${inc.review_note ? '\n' + esc(inc.review_note) : ''}</dd>` : ''}
   </dl></section>
-  ${ip && ip.length ? `<section class="card"><h2>Linh kiện đã dùng</h2><div class="tablewrap"><table><thead><tr><th>Mã</th><th>Tên</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${ip.map(p => `<tr><td>${esc(p.part_code || '—')}</td><td>${esc(p.part_name)}</td><td>${esc(p.qty)} ${esc(p.unit || '')}</td><td>${Math.round(p.unit_price).toLocaleString('vi-VN')} đ</td><td>${Math.round(p.line_total).toLocaleString('vi-VN')} đ</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="4">Tổng chi phí linh kiện</th><th>${Math.round(inc.parts_cost).toLocaleString('vi-VN')} đ</th></tr></tfoot></table></div></section>` : ''}
+  ${ip && ip.length ? `<section class="card"><h2>Linh kiện đã dùng</h2><div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Tên</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${ip.map(p => `<tr><td>${esc(p.part_code || '—')}</td><td>${esc(p.part_name)}</td><td>${esc(p.qty)} ${esc(p.unit || '')}</td><td>${Math.round(p.unit_price).toLocaleString('vi-VN')} đ</td><td>${Math.round(p.line_total).toLocaleString('vi-VN')} đ</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="4">Tổng chi phí linh kiện</th><th>${Math.round(ip.reduce((a, p) => a + +p.line_total, 0)).toLocaleString('vi-VN')} đ</th></tr></tfoot></table></div></section>` : ''}
   <section class="card"><h2>Tệp đính kèm khác</h2><div class="muted">Ảnh trước và sau nằm trong báo cáo A4. Mục này dành cho tệp bổ sung (PDF, Excel, log...).</div>
-  ${links.length ? '<table><tbody>' + links.map(({ a, url }, i) => `<tr><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(a.file_name)}</a>` : esc(a.file_name)}</td><td>${fmtSize(a.file_size || 0)}</td><td>${fmt(a.created_at)}</td><td>${editable ? `<button type="button" class="danger" data-d="${i}">Xóa</button>` : ''}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">Chưa có tệp đính kèm.</div>'}
+  ${links.length ? '<table class="rt"><tbody>' + links.map(({ a, url }, i) => `<tr><td>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(a.file_name)}</a>` : esc(a.file_name)}</td><td>${fmtSize(a.file_size || 0)}</td><td>${fmt(a.created_at)}</td><td>${editable ? `<button type="button" class="danger" data-d="${i}">Xóa</button>` : ''}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">Chưa có tệp đính kèm.</div>'}
   ${editable ? '<div style="margin-top:.6rem"><label for="up">Thêm tệp (tối đa 20 MB mỗi tệp)</label><input type="file" id="up" multiple></div>' : ''}</section>
   ${admin ? `<section class="card"><h2>Duyệt báo cáo</h2><label for="note">Ghi chú (bắt buộc khi từ chối)</label><textarea id="note">${esc(inc.review_note || '')}</textarea>
     <div class="error" id="rerr" role="alert"></div><div class="row"><button class="ok" id="ap" type="button">Duyệt</button><button class="danger" id="rj" type="button">Từ chối</button>${inc.approval !== 'pending' ? '<button id="pd" type="button">Chuyển về chờ duyệt</button>' : ''}</div></section>` : ''}
