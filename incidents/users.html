@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
+<title>Người dùng và nhật ký | Quản lý sự cố</title></head>
+<body><div class="shell"><main class="wrap">
+<div class="head"><div><h1>Người dùng và nhật ký</h1><div class="muted">Kích hoạt tài khoản, phân quyền và xem lịch sử thay đổi.</div></div>
+  <div class="row"><button id="tabU" class="primary" type="button">Tài khoản</button><button id="tabA" type="button">Nhật ký hệ thống</button></div></div>
+<div id="paneU">
+<section class="card"><div class="row"><div style="flex:2;min-width:200px"><label for="uq">Tìm kiếm</label><input id="uq" type="search" placeholder="Tên, email, phòng ban"></div>
+  <div><label for="ust">Trạng thái</label><select id="ust"><option value="">Tất cả</option><option value="pending">Chờ kích hoạt</option><option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option></select></div></div></section>
+<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Phòng ban</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody id="tbU"></tbody></table></div></section></div>
+<div id="paneA" hidden>
+<section class="card"><div class="row"><div style="flex:2;min-width:200px"><label for="aq">Tìm kiếm</label><input id="aq" type="search" placeholder="Người thực hiện, mã báo cáo, tên"></div>
+  <div><label for="at">Đối tượng</label><select id="at"><option value="">Tất cả</option><option value="incidents">Báo cáo</option><option value="parts">Linh kiện</option><option value="machines">Máy</option><option value="profiles">Tài khoản</option></select></div></div></section>
+<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Thao tác</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead><tbody id="tbA"></tbody></table></div><p class="muted">Hiển thị 300 thao tác gần nhất. Nhật ký không thể sửa hoặc xóa.</p></section></div>
+</main></div>
+<script>
+let ctx, U = [], A = [];
+const ST = { pending: ['b-warn', 'Chờ kích hoạt'], active: ['b-ok', 'Đang hoạt động'], disabled: ['b-bad', 'Đã khóa'] };
+const TBL = { incidents: 'Báo cáo', parts: 'Linh kiện', machines: 'Máy', profiles: 'Tài khoản' }, ACT = { create: 'Tạo', update: 'Sửa', delete: 'Xóa' };
+const FIELD = { title: 'Chủ đề', system_name: 'Mã máy', description: 'Mô tả', resolution: 'Hành động', materials: 'Vật tư', completion: 'Hoàn thành', handlers: 'Người xử lý', manpower: 'Manpower', stop_minutes: 'Stop (phút)', confirmer: 'Người xác nhận', reporter_name: 'Người lập', report_date: 'Ngày lập', started_at: 'Bắt đầu', resolved_at: 'Hoàn thành lúc', approval: 'Duyệt', review_note: 'Ghi chú duyệt', reviewed_by: 'Người duyệt', reviewed_at: 'Giờ duyệt', unit_price: 'Đơn giá', unit: 'Đơn vị', name: 'Tên', code: 'Mã', category: 'Nhóm', active: 'Đang dùng', section: 'Bộ phận', role: 'Vai trò', status: 'Trạng thái', full_name: 'Họ tên', phone: 'Điện thoại', department: 'Phòng ban', email: 'Email', note: 'Ghi chú' };
+const short = v => { const s = v == null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v); return s.length > 60 ? s.slice(0, 57) + '…' : s; };
+function renderU() {
+  const q = $('#uq').value.trim().toLowerCase(), st = $('#ust').value;
+  const L = U.filter(u => (!st || u.status === st) && (!q || `${u.full_name} ${u.email} ${u.department || ''}`.toLowerCase().includes(q)))
+    .sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || new Date(b.created_at) - new Date(a.created_at));
+  $('#tbU').innerHTML = L.length ? L.map(u => { const me = u.id === ctx.user.id, [c, t] = ST[u.status] || ['', u.status];
+    const acts = [];
+    if (u.status === 'pending') acts.push(`<button class="ok sm" data-a="active" data-id="${u.id}">Kích hoạt</button>`, `<button class="danger sm" data-a="disabled" data-id="${u.id}">Từ chối</button>`);
+    if (u.status === 'active' && !me) acts.push(`<button class="danger sm" data-a="disabled" data-id="${u.id}">Khóa</button>`);
+    if (u.status === 'disabled') acts.push(`<button class="sm" data-a="active" data-id="${u.id}">Mở khóa</button>`);
+    if (u.status === 'active' && !me) acts.push(u.role === 'admin' ? `<button class="sm" data-r="staff" data-id="${u.id}">Bỏ quyền quản trị</button>` : `<button class="sm" data-r="admin" data-id="${u.id}">Đặt làm quản trị viên</button>`);
+    return `<tr><td>${esc(u.full_name || '—')}${me ? ' <span class="badge b-info">bạn</span>' : ''}</td><td>${esc(u.email || '')}</td><td>${esc(u.phone || '')}</td><td>${esc(u.department || '')}</td>
+      <td>${u.role === 'admin' ? badge('b-info', 'Quản trị viên') : 'Nhân viên'}</td><td>${badge(c, t)}</td><td>${fmt(u.created_at)}</td><td><div class="row" style="gap:.3rem">${acts.join('')}</div></td></tr>`; }).join('')
+    : '<tr><td colspan="8" class="empty">Không có tài khoản nào.</td></tr>';
+  $$('[data-a]').forEach(b => b.onclick = () => upd(b.dataset.id, { status: b.dataset.a }, b.dataset.a === 'disabled' ? 'Khóa tài khoản này?' : ''));
+  $$('[data-r]').forEach(b => b.onclick = () => upd(b.dataset.id, { role: b.dataset.r }, b.dataset.r === 'admin' ? 'Cấp quyền quản trị viên cho tài khoản này?' : 'Bỏ quyền quản trị viên của tài khoản này?'));
+}
+async function upd(id, patch, ask) {
+  if (ask && !confirm(ask)) return;
+  const { error } = await sb.from('profiles').update(patch).eq('id', id);
+  if (error) return toast(error.message);
+  toast('Đã cập nhật.'); await loadU();
+}
+async function loadU() { const { data, error } = await sb.from('profiles').select('id,full_name,email,phone,department,role,status,created_at').order('created_at', { ascending: false }).limit(2000); if (error) return toast(error.message); U = data; renderU(); }
+function renderA() {
+  const q = $('#aq').value.trim().toLowerCase(), t = $('#at').value;
+  const L = A.filter(a => (!t || a.table_name === t) && (!q || `${a.actor_name || ''} ${a.detail?.code || ''} ${a.detail?.name || ''}`.toLowerCase().includes(q)));
+  $('#tbA').innerHTML = L.length ? L.map(a => {
+    const ch = a.detail?.changes ? Object.entries(a.detail.changes).map(([k, v]) => `${esc(FIELD[k] || k)}: ${esc(short(v.from))} → ${esc(short(v.to))}`).join('<br>') : '';
+    return `<tr><td>${fmt(a.at)}</td><td>${esc(a.actor_name || 'Hệ thống')}</td><td>${ACT[a.action] || a.action}</td><td>${TBL[a.table_name] || a.table_name}</td>
+      <td>${esc([a.detail?.code, a.detail?.name].filter(Boolean).join(' · '))}${ch ? `<details><summary class="muted">Thay đổi</summary><div class="muted">${ch}</div></details>` : ''}</td></tr>`; }).join('')
+    : '<tr><td colspan="5" class="empty">Chưa có nhật ký phù hợp.</td></tr>';
+}
+async function loadA() { const { data, error } = await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(300); if (error) return toast(error.message); A = data; renderA(); }
+function show(t) { $('#paneU').hidden = t !== 'U'; $('#paneA').hidden = t !== 'A'; $('#tabU').className = t === 'U' ? 'primary' : ''; $('#tabA').className = t === 'A' ? 'primary' : ''; if (t === 'A' && !A.length) loadA(); }
+(async () => {
+  ctx = await requireAuth({ admin: true, active: 'users' });
+  $('#uq').oninput = renderU; $('#ust').onchange = renderU; $('#aq').oninput = renderA; $('#at').onchange = renderA;
+  $('#tabU').onclick = () => show('U'); $('#tabA').onclick = () => show('A');
+  await loadU();
+})();
+</script></body></html>

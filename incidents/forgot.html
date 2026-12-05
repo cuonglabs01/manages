@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
+<title>Quên mật khẩu | Quản lý sự cố</title></head>
+<body><main class="auth"><div class="card">
+<h1>Quên mật khẩu</h1>
+<form id="f" novalidate>
+  <div><label for="email">Email đã đăng ký</label><input id="email" type="email" autocomplete="email" required></div>
+  <div class="error" id="err" role="alert"></div>
+  <button class="primary" id="btn" style="width:100%">Gửi liên kết đặt lại mật khẩu</button>
+</form>
+<p class="muted"><a href="signin.html">Quay lại đăng nhập</a></p>
+</div></main>
+<script>
+configBanner();
+$('#f').onsubmit = async e => {
+  e.preventDefault(); const em = $('#email').value.trim(); if (!em) return $('#err').textContent = 'Nhập email.';
+  $('#btn').disabled = true;
+  await sb.auth.resetPasswordForEmail(em, { redirectTo: new URL('reset.html', location.href).href });
+  $('#f').innerHTML = '<p>Nếu email này đã đăng ký, bạn sẽ nhận được thư hướng dẫn đặt lại mật khẩu trong ít phút. Hãy kiểm tra cả thư mục Spam.</p>';
+};
+</script></body></html>

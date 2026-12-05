@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
+<title>Danh mục máy | Quản lý sự cố</title></head>
+<body><div class="shell"><main class="wrap">
+<div class="head"><div><h1>Danh mục máy</h1><div class="muted" id="cnt">Mã máy, tên máy và bộ phận dùng để chọn trong báo cáo. Chỉ xem được sau khi đăng nhập.</div></div>
+  <div class="row"><button id="add" class="primary" type="button">Thêm máy</button><button id="exp" type="button">Xuất Excel</button></div></div>
+<section class="card"><div class="row">
+  <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã, tên, bộ phận"></div>
+  <div><label for="fs">Bộ phận</label><select id="fs"><option value="">Tất cả</option></select></div>
+  <div><label for="csv">Nhập từ file CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
+  <button id="repo" type="button">Nhập từ data/machine-list.csv</button></div>
+  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: Machine code, Machine name, Section (hoặc code, name, section). Mã đã có sẽ được cập nhật.</div></section>
+<section class="card" id="pform" hidden><h2 id="pt">Thêm máy</h2>
+  <div class="form-grid"><div><label for="c1">Mã máy *</label><input id="c1" maxlength="60"></div><div><label for="c2">Tên máy *</label><input id="c2" maxlength="200"></div>
+  <div><label for="c3">Bộ phận</label><input id="c3" list="sl" maxlength="60"><datalist id="sl"></datalist></div><div><label><input type="checkbox" id="c4" checked> Đang sử dụng</label></div></div>
+  <div class="error" id="perr" role="alert"></div>
+  <div class="row"><button id="psave" class="primary" type="button">Lưu</button><button id="pcancel" type="button">Hủy</button><button id="pdel" class="danger" type="button" hidden>Xóa</button></div></section>
+<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Mã máy</th><th>Tên máy</th><th>Bộ phận</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></section>
+</main></div>
+<script>
+let ctx, M = [], editId = null;
+function render() {
+  const q = $('#q').value.trim().toLowerCase(), s = $('#fs').value;
+  const L = M.filter(m => (!s || m.section === s) && (!q || `${m.code} ${m.name} ${m.section || ''}`.toLowerCase().includes(q)));
+  $('#cnt').textContent = `${M.length} máy` + (L.length !== M.length ? `, đang hiển thị ${L.length}` : '');
+  $('#tb').innerHTML = L.length ? L.slice(0, 500).map(m => `<tr><td>${esc(m.code)}</td><td>${esc(m.name)}</td><td>${esc(m.section || '')}</td><td>${m.active ? badge('b-ok', 'Đang dùng') : badge('b-warn', 'Ngừng dùng')}</td><td><button class="sm" data-e="${m.id}" type="button">Sửa</button></td></tr>`).join('') + (L.length > 500 ? `<tr><td colspan="5" class="muted">Hiển thị 500 dòng đầu, hãy tìm kiếm để thu hẹp.</td></tr>` : '')
+    : '<tr><td colspan="5" class="empty">Chưa có máy nào. Bấm "Nhập từ data/machine-list.csv" để nhập danh sách hiện có.</td></tr>';
+  $$('[data-e]').forEach(b => b.onclick = () => open(M.find(m => m.id === b.dataset.e)));
+}
+function open(m) {
+  editId = m ? m.id : null; $('#pform').hidden = false; $('#perr').textContent = ''; $('#pt').textContent = m ? 'Sửa máy' : 'Thêm máy'; $('#pdel').hidden = !m;
+  $('#c1').value = m?.code || ''; $('#c2').value = m?.name || ''; $('#c3').value = m?.section || ''; $('#c4').checked = m ? m.active : true;
+  $('#pform').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#c1').focus();
+}
+async function save() {
+  const row = { code: $('#c1').value.trim(), name: $('#c2').value.trim(), section: $('#c3').value.trim() || null, active: $('#c4').checked };
+  if (!row.code || !row.name) return $('#perr').textContent = 'Nhập mã máy và tên máy.';
+  const r = editId ? await sb.from('machines').update(row).eq('id', editId) : await sb.from('machines').insert(row);
+  if (r.error) return $('#perr').textContent = r.error.code === '23505' ? 'Mã máy này đã tồn tại.' : r.error.message;
+  $('#pform').hidden = true; toast('Đã lưu.'); await load();
+}
+async function del() {
+  const m = M.find(x => x.id === editId); if (!m || !confirm('Xóa máy ' + m.code + '? Các báo cáo cũ vẫn giữ mã máy. Nếu chỉ muốn ẩn, hãy bỏ chọn "Đang sử dụng".')) return;
+  const { error } = await sb.from('machines').delete().eq('id', editId); if (error) return $('#perr').textContent = error.message;
+  $('#pform').hidden = true; toast('Đã xóa.'); await load();
+}
+async function importRows(rows) {
+  const h = rows.shift().map(x => x.trim().toLowerCase()), ix = n => h.findIndex(x => n.includes(x));
+  const ic = ix(['machine code', 'code', 'mã máy', 'mã']), inm = ix(['machine name', 'name', 'tên máy', 'tên']), is = ix(['section', 'bộ phận', 'bo phan']);
+  if (ic < 0 || inm < 0) return toast('Thiếu cột Machine code và Machine name ở hàng tiêu đề.');
+  const seen = new Set(), out = [];
+  rows.forEach(r => { const code = (r[ic] || '').trim(), name = (r[inm] || '').trim(); if (!code || !name || seen.has(code.toUpperCase())) return; seen.add(code.toUpperCase()); out.push({ code, name, section: is >= 0 && r[is] ? r[is].trim() : null, active: true }); });
+  if (!out.length) return toast('Không có dòng hợp lệ.');
+  if (!confirm(`Nhập ${out.length} máy? Mã đã có sẽ được cập nhật tên và bộ phận.`)) return;
+  for (let i = 0; i < out.length; i += 200) { const { error } = await sb.from('machines').upsert(out.slice(i, i + 200), { onConflict: 'code' }); if (error) return toast(error.message); }
+  try { localStorage.removeItem('machines_v2'); } catch (e) {}
+  toast(`Đã nhập ${out.length} máy.`); await load();
+}
+async function exportX() { if (!M.length) return toast('Danh mục đang trống.'); await loadLib(XLSX_URL); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(M.map(m => ({ 'Machine code': m.code, 'Machine name': m.name, 'Section': m.section || '' }))), 'Máy'); XLSX.writeFile(wb, 'danh-muc-may.xlsx'); }
+async function load() {
+  const { data, error } = await sb.from('machines').select('*').order('code').limit(5000);
+  if (error) { toast(error.message); return; } M = data;
+  const secs = [...new Set(M.map(m => m.section).filter(Boolean))].sort();
+  $('#fs').innerHTML = '<option value="">Tất cả</option>' + secs.map(s => `<option>${esc(s)}</option>`).join(''); $('#sl').innerHTML = secs.map(s => `<option value="${esc(s)}">`).join(''); render();
+}
+(async () => {
+  ctx = await requireAuth({ admin: true, active: 'machines' });
+  $('#q').oninput = render; $('#fs').onchange = render; $('#add').onclick = () => open(null); $('#psave').onclick = save; $('#pdel').onclick = del; $('#pcancel').onclick = () => { $('#pform').hidden = true; };
+  $('#exp').onclick = exportX;
+  $('#csv').onchange = async e => { const f = e.target.files[0]; if (f) { await importRows(parseCSV(await f.text())); e.target.value = ''; } };
+  $('#repo').onclick = async () => { try { const r = await fetch('../data/machine-list.csv'); if (!r.ok) throw 0; await importRows(parseCSV(await r.text())); } catch (e) { toast('Không đọc được data/machine-list.csv. Hãy chọn file CSV từ máy.'); } };
+  await load();
+})();
+</script></body></html>

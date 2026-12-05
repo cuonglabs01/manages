@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
+<title>Hoạt động | Quản lý sự cố</title></head>
+<body><div class="shell"><main class="wrap">
+<div class="head"><div><h1>Hoạt động</h1><div class="muted">Báo cáo mới, duyệt, sửa đổi và thay đổi danh mục linh kiện, danh mục máy.</div></div>
+  <div class="row"><div><label for="k">Loại</label><select id="k"><option value="">Tất cả</option><option value="report">Báo cáo</option><option value="parts">Linh kiện</option><option value="machines">Máy</option><option value="user">Tài khoản</option></select></div></div></div>
+<section class="card"><div id="list"><span class="skel" style="width:70%"></span></div></section>
+</main></div>
+<script>
+let L = [];
+const IC = { report_created: '➕', report_approved: '✅', report_rejected: '⛔', report_updated: '✏️', report_resubmitted: '🔁', report_deleted: '🗑️', parts_changed: '🔧', machines_changed: '🏭', user_pending: '👤', user_activated: '🎉' };
+function render() {
+  const k = $('#k').value, X = L.filter(i => !k || i.kind.startsWith(k));
+  $('#list').innerHTML = X.length ? X.map(i => `<div class="todo"><span class="ic">${IC[i.kind] || '🔔'}</span><div><b>${i.url ? `<a href="${esc(i.url)}">${esc(i.title)}</a>` : esc(i.title)}</b><span class="muted">${esc(i.body || '')}</span></div><span class="muted go">${fmt(i.at)}</span></div>`).join('') : '<div class="empty">Chưa có hoạt động nào.</div>';
+}
+(async () => {
+  await requireAuth({ active: 'index' });
+  const { data, error } = await sb.from('activity_feed').select('id,at,kind,title,body,url').order('at', { ascending: false }).limit(200);
+  if (error) { $('#list').innerHTML = `<div class="error">${esc(error.message)}</div>`; return; }
+  L = data; render(); $('#k').onchange = render;
+})();
+</script></body></html>
