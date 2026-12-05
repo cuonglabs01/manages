@@ -1,7 +1,7 @@
 /* Khung giao diện chung: header, menu, thanh tab dưới, thông báo. Dùng cho mọi trang kể cả trang báo cáo. */
-:root{--gh-top:56px;--gh-side:232px;--gh-bg:#fff;--gh-ink:#18222d;--gh-muted:#5d6b79;--gh-line:#d6dce3;--gh-accent:#1d4f91;--gh-accent-ink:#fff;--gh-hover:#eef1f4;--gh-badge:#b3261e}
-:root[data-theme="dark"]{--gh-bg:#1b232c;--gh-ink:#e6ebf0;--gh-muted:#97a5b3;--gh-line:#2e3a46;--gh-accent:#6ea8ff;--gh-accent-ink:#0b1622;--gh-hover:#26313c}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]){--gh-bg:#1b232c;--gh-ink:#e6ebf0;--gh-muted:#97a5b3;--gh-line:#2e3a46;--gh-accent:#6ea8ff;--gh-accent-ink:#0b1622;--gh-hover:#26313c}}
+:root{--gh-top:56px;--gh-side:232px;--gh-sub:#e3edf9;--gh-bg:#fff;--gh-ink:#18222d;--gh-muted:#5d6b79;--gh-line:#d6dce3;--gh-accent:#1d4f91;--gh-accent-ink:#fff;--gh-hover:#eef1f4;--gh-badge:#b3261e}
+:root[data-theme="dark"]{--gh-sub:#1f3047;--gh-bg:#1b232c;--gh-ink:#e6ebf0;--gh-muted:#97a5b3;--gh-line:#2e3a46;--gh-accent:#6ea8ff;--gh-accent-ink:#0b1622;--gh-hover:#26313c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]){--gh-sub:#1f3047;--gh-bg:#1b232c;--gh-ink:#e6ebf0;--gh-muted:#97a5b3;--gh-line:#2e3a46;--gh-accent:#6ea8ff;--gh-accent-ink:#0b1622;--gh-hover:#26313c}}
 body.gh{padding-top:var(--gh-top)}
 .gh-top{position:fixed;inset:0 0 auto 0;height:var(--gh-top);z-index:1000;display:flex;align-items:center;gap:.6rem;padding:0 .75rem;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box;background:var(--gh-bg);color:var(--gh-ink);border-bottom:1px solid var(--gh-line);font:15px/1.4 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .gh-top *{box-sizing:border-box}
@@ -32,7 +32,7 @@ body.gh{padding-top:var(--gh-top)}
 .gh-fi{display:flex;gap:.6rem;padding:.55rem .6rem;border-radius:8px;color:inherit;text-decoration:none;align-items:flex-start}
 .gh-fi:hover{background:var(--gh-hover)}
 .gh-fi.new{background:color-mix(in srgb,var(--gh-accent) 10%,transparent)}
-.gh-fi .ic{flex:none;font-size:18px;line-height:1.3}
+.gh-fi .gh-ic{flex:none;font-size:18px;line-height:1.3}
 .gh-fi b{display:block;font-size:14px}
 .gh-fi span{display:block;font-size:13px;color:var(--gh-muted);overflow-wrap:anywhere}
 .gh-fi small{display:block;font-size:12px;color:var(--gh-muted);margin-top:2px}
@@ -43,7 +43,7 @@ body.gh{padding-top:var(--gh-top)}
 .gh-side a{position:relative;display:flex;align-items:center;gap:.7rem;padding:.6rem .7rem;border-radius:8px;color:inherit;text-decoration:none;min-height:44px}
 .gh-side a:hover{background:rgba(255,255,255,.08)}
 .gh-side a.on{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
-.gh-side a .ic{width:22px;text-align:center;flex:none}
+.gh-side a .gh-ic{width:22px;text-align:center;flex:none}
 .gh-side .gh-b{margin-left:auto;background:#e0554c;color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 5px}
 .gh-side .gh-sp{flex:1}
 .gh-side .gh-sub{font-size:12px;color:#8fa1b3;padding:.4rem .7rem}
@@ -53,16 +53,17 @@ body.gh main.wrap{margin-left:var(--gh-side)}
 .gh-tabs{display:none;position:fixed;left:0;right:0;bottom:0;z-index:950;background:var(--gh-bg);border-top:1px solid var(--gh-line);padding-bottom:env(safe-area-inset-bottom,0px);font:12px/1.2 "IBM Plex Sans",system-ui,sans-serif}
 .gh-tabs a,.gh-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;color:var(--gh-muted);text-decoration:none;position:relative}
 .gh-tabs a.on{color:var(--gh-accent);font-weight:600}
-.gh-tabs .ic{font-size:20px;line-height:1}
+.gh-tabs .gh-ic{font-size:20px;line-height:1}
 .gh-tabs .gh-plus{flex:none;width:56px;height:56px;margin-top:-18px;border-radius:50%;background:var(--gh-accent);color:var(--gh-accent-ink)!important;box-shadow:0 4px 12px rgba(0,0,0,.25);min-height:0}
-.gh-tabs .gh-plus .ic{font-size:26px}
+.gh-tabs .gh-plus .gh-ic{font-size:26px}
 .gh-tabs .gh-b{position:absolute;top:4px;left:calc(50% + 6px);background:var(--gh-badge);color:#fff;border-radius:9px;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px}
 /* máy tính bảng: menu thu gọn thành cột biểu tượng */
 @media (min-width:768px) and (max-width:1023px){
   :root{--gh-side:64px}
-  .gh-side a span.t,.gh-side .gh-sub{display:none}
-  .gh-side a{justify-content:center;padding:.6rem}
-  .gh-side .gh-b{position:absolute;top:2px;right:6px;margin:0}
+  body.gh-tool{--gh-side:0px}
+  body:not(.gh-tool) .gh-side a span.t,body:not(.gh-tool) .gh-side .gh-sub{display:none}
+  body:not(.gh-tool) .gh-side a{justify-content:center;padding:.6rem}
+  body:not(.gh-tool) .gh-side .gh-b{position:absolute;top:2px;right:6px;margin:0}
 }
 /* điện thoại: menu thành ngăn kéo + thanh tab dưới */
 @media (max-width:767px){
@@ -76,14 +77,23 @@ body.gh main.wrap{margin-left:var(--gh-side)}
   body.gh:not(.gh-tool) main.wrap{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
   body.gh-tool .gh-tabs{display:none}
 }
-/* trang báo cáo: không có menu cố định, thanh công cụ riêng dính dưới header */
+/* trang báo cáo: menu ẩn; máy tính tự hiện rồi tự ẩn, máy tính bảng và điện thoại bấm nút ☰ */
 body.gh-tool main.wrap,body.gh-tool{margin-left:0}
-body.gh-tool .gh-side{transform:translateX(-100%);transition:transform .2s;width:min(280px,82vw);top:0;z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.4)}
-body.gh-tool.gh-open .gh-side{transform:none}
-body.gh-tool.gh-open .gh-ov{display:block;z-index:1150}
 body.gh-tool .gh-burger{display:block}
-body.gh-tool .navbar.sticky-top{top:calc(var(--gh-top) + env(safe-area-inset-top,0px))!important}
-@media (min-width:992px){body.gh-tool #pane-prev{top:calc(var(--gh-top) + 70px)!important}}
+body.gh-tool .gh-side{transform:translateX(-100%);transition:transform .2s;width:244px;z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.35)}
+body.gh-tool.gh-open .gh-side{transform:none}
+body.gh-tool .gh-edge{position:fixed;left:0;top:var(--gh-top);bottom:0;width:10px;z-index:1190}
+@media (min-width:1024px){body.gh-tool .gh-ov{display:none!important}}
+@media (max-width:1023px){
+  body.gh-tool .gh-edge{display:none}
+  body.gh-tool .gh-side{top:0;width:min(280px,82vw);padding-top:calc(.75rem + env(safe-area-inset-top,0px))}
+  body.gh-tool.gh-open .gh-ov{display:block;z-index:1150}
+}
+/* thanh công cụ của báo cáo là header phụ, màu nền khác header chính */
+body.gh-tool .navbar.sticky-top{background:var(--gh-sub)!important;color:var(--gh-ink);border-bottom:1px solid var(--gh-line)!important;box-shadow:none!important;top:calc(var(--gh-top) + env(safe-area-inset-top,0px))!important}
+body.gh-tool .gh-subtitle{display:flex;align-items:center;gap:.5rem;font:600 14px/1.3 "IBM Plex Sans",system-ui,sans-serif;color:var(--gh-ink);white-space:nowrap;min-width:0}
+body.gh-tool .gh-subcode{font-weight:400;color:var(--gh-muted);overflow:hidden;text-overflow:ellipsis}
+@media (max-width:575px){body.gh-tool .gh-subtitle{display:none}}
 /* màn hình chờ kích hoạt */
 .gh-gate{min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:#eef1f4;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:#18222d}
 .gh-gate div{background:#fff;border:1px solid #d6dce3;border-radius:10px;padding:1.75rem;max-width:460px;text-align:center}

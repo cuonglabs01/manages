@@ -10,7 +10,7 @@
 <script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
 <title>Linh kiện và chi phí | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
-<div class="head"><div><h1>Linh kiện và chi phí</h1><div class="muted">Danh mục linh kiện dùng để chọn trong báo cáo, và thống kê số lượng, chi phí đã sử dụng.</div></div>
+<div class="head"><div><h1>Linh kiện</h1><div class="muted">Danh mục linh kiện dùng để chọn trong báo cáo, và thống kê số lượng, chi phí đã sử dụng.</div></div>
   <div class="row"><button id="tabS" class="primary" type="button">Thống kê sử dụng</button><button id="tabC" type="button">Danh mục linh kiện</button></div></div>
 
 <div id="paneS">
@@ -36,8 +36,9 @@
   <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" placeholder="Mã, tên, nhóm"></div>
   <button id="add" class="primary" type="button">Thêm linh kiện</button>
   <div><label for="csv">Nhập từ CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
+  <div><label><input type="checkbox" id="deact"> Ngừng dùng các linh kiện không có trong file</label></div>
   <button id="exportC" type="button">Xuất danh mục</button></div>
-  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: code, name, unit, unit_price, category (có thể dùng tiêu đề tiếng Việt: mã, tên, đơn vị, đơn giá, nhóm). Mã đã có sẽ được cập nhật.</div></section>
+  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: code, name, unit, unit_price, category (có thể dùng tiêu đề tiếng Việt: mã, tên, đơn vị, đơn giá, nhóm). Mã đã có sẽ được cập nhật. Linh kiện không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng". Báo cáo cũ đã lưu sẵn tên, đơn vị và đơn giá của từng linh kiện nên không bị ảnh hưởng khi bạn đổi giá, ngừng dùng hay xóa linh kiện.</div></section>
 <section class="card" id="pform" hidden><h2 id="pformT">Thêm linh kiện</h2>
   <div class="form-grid">
     <div><label for="pcode">Mã linh kiện *</label><input id="pcode" maxlength="60"></div>
@@ -62,6 +63,7 @@ function bars(el, entries, money) {
   el.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="bar" style="grid-template-columns:110px 1fr 110px"><span>${esc(k)}</span><i style="width:${v / max * 100}%"></i><b>${money ? vnd(v) : v}</b></div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
 }
 function show(tab) {
+  try { history.replaceState(null, '', '?tab=' + (tab === 'C' ? 'catalog' : 'usage')); GH.setActive(tab === 'C' ? 'partscat' : 'partsuse'); } catch (e) {}
   $('#paneS').hidden = tab !== 'S'; $('#paneC').hidden = tab !== 'C';
   $('#tabS').className = tab === 'S' ? 'primary' : ''; $('#tabC').className = tab === 'C' ? 'primary' : '';
 }
@@ -163,10 +165,11 @@ async function importCsv(file) {
   rows.forEach(r => { const code = (r[ic] || '').trim(), name = (r[inm] || '').trim(); if (!code || !name || seen.has(code.toUpperCase())) return; seen.add(code.toUpperCase());
     out.push({ code, name, unit: ((iu >= 0 && r[iu]) || 'cái').trim(), unit_price: Math.max(0, +String(ip >= 0 ? r[ip] : 0).replace(/[^\d.]/g, '') || 0), category: ig >= 0 && r[ig] ? r[ig].trim() : null }); });
   if (!out.length) return toast('Không có dòng hợp lệ.');
-  if (!confirm('Nhập ' + out.length + ' linh kiện? Mã đã có sẽ được cập nhật tên, đơn vị, đơn giá.')) return;
-  const { error } = await sb.from('parts').upsert(out, { onConflict: 'code' });
-  if (error) return toast(error.message);
-  toast('Đã nhập ' + out.length + ' linh kiện.'); $('#csv').value = ''; await loadCat(); renderC();
+  const keep = new Set(out.map(p => p.code.toUpperCase())), gone = $('#deact').checked ? CAT.filter(p => p.active && !keep.has(p.code.toUpperCase())).map(p => p.code) : [];
+  if (!confirm('Nhập ' + out.length + ' linh kiện? Mã đã có sẽ được cập nhật tên, đơn vị, đơn giá.' + (gone.length ? '\n' + gone.length + ' linh kiện không có trong file sẽ chuyển sang ngừng dùng.' : ''))) return;
+  for (let i = 0; i < out.length; i += 200) { const { error } = await sb.from('parts').upsert(out.slice(i, i + 200), { onConflict: 'code' }); if (error) return toast(error.message); }
+  for (let i = 0; i < gone.length; i += 100) { const { error } = await sb.from('parts').update({ active: false }).in('code', gone.slice(i, i + 100)); if (error) return toast(error.message); }
+  toast('Đã nhập ' + out.length + ' linh kiện' + (gone.length ? ', ngừng dùng ' + gone.length : '') + '.'); $('#csv').value = ''; await loadCat(); renderC();
 }
 async function exportC() {
   if (!CAT.length) return toast('Danh mục đang trống.');
@@ -180,7 +183,7 @@ async function loadCat() {
   if (error) { toast(error.message); return; } CAT = data;
 }
 (async () => {
-  ctx = await requireAuth({ admin: true, active: 'parts' });
+  ctx = await requireAuth({ admin: true, active: qs('tab') === 'catalog' ? 'partscat' : 'partsuse' });
   const mc = await loadMachines();
   $('#from').value = dstr(new Date(Date.now() - 90 * 864e5)); $('#to').value = dstr(new Date());
   $('#fsec').innerHTML += mc.sections.map(s => `<option>${esc(s)}</option>`).join('');
@@ -190,7 +193,7 @@ async function loadCat() {
   ['from', 'to', 'fsec', 'fmc', 'onlyAp'].forEach(i => $('#' + i).addEventListener('input', () => { drillKey = null; renderS(); }));
   $('#export').onclick = exportS; renderS();
   await loadCat(); renderC();
-  $('#tabS').onclick = () => show('S'); $('#tabC').onclick = () => show('C');
+  $('#tabS').onclick = () => show('S'); $('#tabC').onclick = () => show('C'); show(qs('tab') === 'catalog' ? 'C' : 'S');
   $('#q').oninput = renderC; $('#add').onclick = () => openForm(null); $('#psave').onclick = saveP; $('#pdel').onclick = delP;
   $('#pcancel').onclick = () => { $('#pform').hidden = true; }; $('#csv').onchange = e => e.target.files[0] && importCsv(e.target.files[0]); $('#exportC').onclick = exportC;
 })();

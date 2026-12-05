@@ -311,3 +311,8 @@ create policy ip_delete on public.incident_parts for delete to authenticated
 --   * save_incident_report(): giá linh kiện lấy từ danh mục ở máy chủ, giữ giá đã lưu của báo cáo
 -- Để xuất toàn bộ cấu trúc hiện tại: supabase db dump --schema public,private
 -- ============================================================
+
+-- Cập nhật: báo cáo lưu sẵn machine_name và section tại thời điểm báo cáo (migration machine_name_snapshot_keep_history).
+--   * Xóa máy khỏi danh mục: báo cáo cũ giữ nguyên mã, tên máy và bộ phận
+--   * Đổi tên hoặc bộ phận của máy: các báo cáo của máy đó được cập nhật theo
+--   * Linh kiện: incident_parts lưu sẵn mã, tên, đơn vị, đơn giá; part_id chỉ là liên kết tham khảo (on delete set null)

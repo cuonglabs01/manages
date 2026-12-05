@@ -58,7 +58,7 @@ async function load() {
   $('#count').textContent = total ? `${total} sự cố` : 'Không có sự cố nào';
   $('#tb').innerHTML = data.length ? data.map(r => {
     const stop = r.stop_minutes != null ? r.stop_minutes + ' phút' : (r.resolved_at ? fmtDur(hoursBetween(r.started_at, r.resolved_at)) : '—');
-    return `<tr class="click" data-id="${r.id}"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${esc(r.system_name)}<div class="muted">${esc(mInfo(r.system_name)?.name || '')}</div></td>
+    return `<tr class="click" data-id="${r.id}"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${esc(r.system_name)}<div class="muted">${esc(mName(r))}</div></td>
     <td>${fmt(r.started_at)}</td><td>${stop}</td><td>${stateBadge(r)}</td><td>${apprBadge(r.approval)}</td><td>${esc(r.reporter_name || r.creator?.full_name || '')}</td></tr>`; }).join('')
     : '<tr><td colspan="8" class="empty">Không có sự cố nào khớp bộ lọc. Thử bỏ bớt bộ lọc hoặc báo cáo sự cố mới.</td></tr>';
   $('#pg').textContent = `Trang ${page}/${pages}`; $('#prev').disabled = page <= 1; $('#next').disabled = page >= pages;
@@ -81,7 +81,7 @@ async function exportXlsx() {
     }
     const out = rows.map(r => ({
       'Mã báo cáo': r.code, 'Ngày lập': r.report_date || '', 'Người lập': r.reporter_name || r.creator?.full_name || '',
-      'Chủ đề': r.title, 'Mã máy': r.system_name, 'Tên máy': mInfo(r.system_name)?.name || '', 'Bộ phận': r.section || mInfo(r.system_name)?.section || '',
+      'Chủ đề': r.title, 'Mã máy': r.system_name, 'Tên máy': mName(r), 'Bộ phận': mSect(r),
       'Bắt đầu': fmt(r.started_at), 'Hoàn thành': fmt(r.resolved_at), 'Thời gian stop (phút)': r.stop_minutes ?? '',
       'Thời gian khắc phục (giờ)': r.resolved_at ? r2(hoursBetween(r.started_at, r.resolved_at)) : '',
       'Duyệt': APPR[r.approval], 'Ghi chú duyệt': r.review_note || '', 'Mô tả nội dung': r.description || '', 'Hành động': r.resolution || '',

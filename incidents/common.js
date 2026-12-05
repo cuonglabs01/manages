@@ -51,7 +51,7 @@ function configBanner() {
 
 function pageKey() {
   const f = location.pathname.split('/').pop() || 'index.html';
-  return { 'index.html': 'index', 'incidents.html': 'list', 'incident-detail.html': 'list', 'approvals.html': 'approvals', 'parts.html': 'parts', 'machines.html': 'machines', 'users.html': 'users', 'profile.html': 'profile', 'activity.html': 'index' }[f] || '';
+  return { 'index.html': 'index', 'incidents.html': 'list', 'incident-detail.html': 'list', 'approvals.html': 'approvals', 'parts.html': qs('tab') === 'catalog' ? 'partscat' : 'partsuse', 'machines.html': 'machines', 'users.html': 'users', 'profile.html': 'profile', 'activity.html': 'index' }[f] || '';
 }
 
 /* Vẽ header và menu ngay khi trang tải, dùng thông tin đã lưu lần trước, để nội dung không bị giật */
@@ -126,7 +126,7 @@ function computeMetrics(rows) {
   return { mttr: avg(done.map(r => hoursBetween(r.started_at, r.resolved_at))), mtbf: avg(allGaps), systems, resolvedCount: done.length };
 }
 
-/* Danh sách máy: ../data/machine-list.csv (cột: Machine code, Machine name, Section) */
+/* Danh mục máy lấy từ cơ sở dữ liệu (bảng machines) */
 let _machines = null;
 function parseCSV(t) {
   t = t.replace(/^\uFEFF/, ''); const rows = []; let row = [], f = '', q = false;
@@ -145,25 +145,19 @@ async function loadMachines() {
   if (_machines) return _machines;
   _machines = { list: [], byCode: new Map(), sections: [] };
   let rows = null;
-  try {   // 1) danh mục máy trong cơ sở dữ liệu (chỉ xem được sau khi đăng nhập)
-    const { data, error } = await sb.from('machines').select('code,name,section').eq('active', true).order('code').limit(5000);
-    if (!error && data && data.length) { rows = data; try { localStorage.setItem('machines_v2', JSON.stringify(data)); } catch (e) {} }
+  try {   // danh mục máy trong cơ sở dữ liệu (chỉ xem được sau khi đăng nhập), gồm cả máy đã ngừng dùng để tra tên cho báo cáo cũ
+    const { data, error } = await sb.from('machines').select('code,name,section,active').order('code').limit(5000);
+    if (!error && data) { rows = data; try { localStorage.setItem('machines_v3', JSON.stringify(data)); } catch (e) {} }
   } catch (e) {}
-  if (!rows) { try { rows = JSON.parse(localStorage.getItem('machines_v2') || 'null'); } catch (e) {} }   // 2) bản đã lưu (mạng yếu)
-  if (!rows) {   // 3) tệp CSV cũ (chỉ dùng trước khi nhập danh mục vào cơ sở dữ liệu)
-    try {
-      const res = await fetch('../data/machine-list.csv');
-      if (!res.ok) throw new Error(res.status);
-      const t = parseCSV(await res.text()); const h = t.shift().map(x => x.trim().toLowerCase());
-      const ic = Math.max(0, h.indexOf('machine code')), inm = h.indexOf('machine name') < 0 ? 1 : h.indexOf('machine name'), isc = h.indexOf('section') < 0 ? 2 : h.indexOf('section');
-      rows = t.map(r => ({ code: (r[ic] || '').trim(), name: (r[inm] || '').trim(), section: (r[isc] || '').trim() }));
-    } catch (e) { console.warn('Không đọc được danh sách máy', e); rows = []; }
-  }
-  rows.forEach(m => { if (m.code && !_machines.byCode.has(m.code.toUpperCase())) { _machines.list.push(m); _machines.byCode.set(m.code.toUpperCase(), m); } });
+  if (!rows) { try { rows = JSON.parse(localStorage.getItem('machines_v3') || 'null'); } catch (e) {} }   // bản đã lưu khi mạng yếu
+  (rows || []).forEach(m => { if (m.code && !_machines.byCode.has(m.code.toUpperCase())) { _machines.byCode.set(m.code.toUpperCase(), m); if (m.active !== false) _machines.list.push(m); } });
   _machines.sections = [...new Set(_machines.list.map(m => m.section).filter(Boolean))].sort();
   return _machines;
 }
 const mInfo = code => _machines ? _machines.byCode.get(String(code || '').trim().toUpperCase()) : undefined;
+/* Tên máy và bộ phận lưu sẵn trong báo cáo; nếu thiếu thì tra theo danh mục hiện tại */
+const mName = r => r.machine_name || (mInfo(r.system_name) && mInfo(r.system_name).name) || '';
+const mSect = r => r.section || (mInfo(r.system_name) && mInfo(r.system_name).section) || '';
 const machLabel = code => { const m = mInfo(code); return m ? `${code} — ${m.name}` : code; };
 
 async function signedUrl(path) {

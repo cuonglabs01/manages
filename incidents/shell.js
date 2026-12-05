@@ -20,7 +20,7 @@
   function items(admin) {
     return [
       ['index.html', 'Tổng quan', '📊', 'index'], ['incidents.html', 'Danh sách sự cố', '📋', 'list'], ['bao-cao-ky-thuat.html', 'Báo cáo mới', '➕', 'new'],
-      ...(admin ? [['approvals.html', 'Duyệt báo cáo', '✅', 'approvals'], ['parts.html', 'Linh kiện và chi phí', '🔧', 'parts'], ['machines.html', 'Danh mục máy', '🏭', 'machines'], ['users.html', 'Người dùng và nhật ký', '👥', 'users']] : []),
+      ...(admin ? [['approvals.html', 'Duyệt báo cáo', '✅', 'approvals'], ['parts.html?tab=catalog', 'Danh mục linh kiện', '🔧', 'partscat'], ['parts.html?tab=usage', 'Chi phí linh kiện', '💰', 'partsuse'], ['machines.html', 'Danh mục máy', '🏭', 'machines'], ['users.html', 'Người dùng và nhật ký', '👥', 'users']] : []),
       ['profile.html', 'Hồ sơ của tôi', '👤', 'profile']];
   }
   function closeMenus() { document.querySelectorAll('.gh-menu').forEach(m => m.hidden = true); }
@@ -34,7 +34,7 @@
     const nav = items(admin);
     const top = document.createElement('header'); top.className = 'gh-top'; top.setAttribute('role', 'banner');
     top.innerHTML = `<button class="gh-burger" type="button" aria-label="Mở menu" aria-expanded="false">☰</button>
-      <a class="gh-brand" href="index.html"><img src="logo.png" alt="" onerror="this.remove()"><span>Quản lý sự cố</span></a>
+      <a class="gh-brand" href="index.html"><span>Quản lý sự cố</span></a>
       <div class="gh-title">${esc(o.title || '')}</div>
       <div class="gh-right"><span class="gh-net" hidden>Ngoại tuyến</span>${o.anon ? `<a class="gh-ib" href="signin.html?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}" style="text-decoration:none;color:inherit;font-size:14px">Đăng nhập</a>` : `
         <div class="gh-dd"><button class="gh-ib" id="gh-bell" type="button" aria-label="Thông báo" aria-haspopup="true">🔔<b class="gh-badge" hidden>0</b></button>
@@ -45,20 +45,29 @@
             <div class="gh-theme"><button type="button" data-t="">Hệ thống</button><button type="button" data-t="light">Sáng</button><button type="button" data-t="dark">Tối</button></div><hr>
             <button class="gh-mi" type="button" id="gh-out">Đăng xuất</button></div></div>`}</div>`;
     const side = document.createElement('nav'); side.className = 'gh-side'; side.setAttribute('aria-label', 'Điều hướng chính');
-    side.innerHTML = nav.map(([h, t, ic, k]) => `<a href="${h}" data-k="${k}" class="${k === active ? 'on' : ''}"${k === active ? ' aria-current="page"' : ''}><span class="ic">${ic}</span><span class="t">${t}</span></a>`).join('') +
-      `<div class="gh-sp"></div><a href="../"><span class="ic">🏠</span><span class="t">Về trang Manages</span></a><div class="gh-sub">${esc(name)}</div>`;
+    side.innerHTML = nav.map(([h, t, ic, k]) => `<a href="${h}" data-k="${k}" class="${k === active ? 'on' : ''}"${k === active ? ' aria-current="page"' : ''}><span class="gh-ic">${ic}</span><span class="t">${t}</span></a>`).join('') +
+      `<div class="gh-sp"></div><a href="../"><span class="gh-ic">🏠</span><span class="t">Về trang Manages</span></a><div class="gh-sub">${esc(name)}</div>`;
     const ov = document.createElement('div'); ov.className = 'gh-ov';
     const tabs = document.createElement('nav'); tabs.className = 'gh-tabs'; tabs.setAttribute('aria-label', 'Điều hướng nhanh');
     const t4 = admin ? ['approvals.html', 'Duyệt', '✅', 'approvals'] : ['profile.html', 'Hồ sơ', '👤', 'profile'];
-    tabs.innerHTML = [['index.html', 'Tổng quan', '📊', 'index'], ['incidents.html', 'Danh sách', '📋', 'list']].map(([h, t, ic, k]) => `<a href="${h}" data-k="${k}" class="${k === active ? 'on' : ''}"><span class="ic">${ic}</span>${t}</a>`).join('') +
-      `<a class="gh-plus" href="bao-cao-ky-thuat.html" aria-label="Báo cáo mới"><span class="ic">＋</span></a>` +
-      `<a href="${t4[0]}" data-k="${t4[3]}" class="${t4[3] === active ? 'on' : ''}"><span class="ic">${t4[2]}</span>${t4[1]}</a><button type="button" id="gh-more"><span class="ic">☰</span>Menu</button>`;
+    tabs.innerHTML = [['index.html', 'Tổng quan', '📊', 'index'], ['incidents.html', 'Danh sách', '📋', 'list']].map(([h, t, ic, k]) => `<a href="${h}" data-k="${k}" class="${k === active ? 'on' : ''}"><span class="gh-ic">${ic}</span>${t}</a>`).join('') +
+      `<a class="gh-plus" href="bao-cao-ky-thuat.html" aria-label="Báo cáo mới"><span class="gh-ic">＋</span></a>` +
+      `<a href="${t4[0]}" data-k="${t4[3]}" class="${t4[3] === active ? 'on' : ''}"><span class="gh-ic">${t4[2]}</span>${t4[1]}</a><button type="button" id="gh-more"><span class="gh-ic">☰</span>Menu</button>`;
     document.body.prepend(top); document.body.append(side, ov, tabs);
     // sự kiện
     const open = v => { document.body.classList.toggle('gh-open', v); $('.gh-burger').setAttribute('aria-expanded', v); };
-    $('.gh-burger').onclick = () => open(!document.body.classList.contains('gh-open')); $('#gh-more').onclick = () => open(true); ov.onclick = () => open(false);
+    let hideT = 0; const wide = () => matchMedia('(min-width:1024px)').matches;
+    const arm = ms => { clearTimeout(hideT); if (tool && wide()) hideT = setTimeout(() => { if (!side.matches(':hover') && !document.querySelector('.gh-menu:not([hidden])')) open(false); }, ms); };
+    $('.gh-burger').onclick = () => { const v = !document.body.classList.contains('gh-open'); open(v); if (v) arm(4000); }; $('#gh-more').onclick = () => open(true); ov.onclick = () => open(false);
+    if (tool) {   // máy tính: menu hiện khi vào trang rồi tự ẩn; di chuột sát mép trái để hiện lại. Máy tính bảng, điện thoại: bấm ☰
+      const edge = document.createElement('div'); edge.className = 'gh-edge'; document.body.appendChild(edge);
+      edge.addEventListener('mouseenter', () => { if (wide()) { open(true); arm(4000); } });
+      side.addEventListener('mouseenter', () => clearTimeout(hideT)); side.addEventListener('mouseleave', () => arm(900));
+      document.addEventListener('click', e => { if (wide() && !e.target.closest('.gh-side,.gh-burger')) open(false); });
+      if (wide()) { open(true); arm(3500); }
+    }
     side.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
-    if (o.anon) { const n = () => { $('.gh-net').hidden = navigator.onLine; }; window.addEventListener('online', n); window.addEventListener('offline', n); n(); $('.gh-burger').onclick = () => open(!document.body.classList.contains('gh-open')); ov.onclick = () => open(false); return; }
+    if (o.anon) { const n = () => { $('.gh-net').hidden = navigator.onLine; }; window.addEventListener('online', n); window.addEventListener('offline', n); n(); return; }
     const dd = (btn, menu) => { $(btn).onclick = e => { e.stopPropagation(); const m = $(menu), was = m.hidden; closeMenus(); m.hidden = !was; }; };
     dd('#gh-bell', '#gh-feedm'); dd('#gh-ubtn', '#gh-um');
     document.addEventListener('click', e => { if (!e.target.closest('.gh-menu')) closeMenus(); });
@@ -84,7 +93,7 @@
     const render = () => {
       const un = list.filter(i => new Date(i.at) > seen && i.actor !== me).length;
       badge.hidden = !un; badge.textContent = un > 99 ? '99+' : un;
-      $('#gh-flist').innerHTML = list.length ? list.slice(0, 20).map(i => `<a class="gh-fi ${new Date(i.at) > seen && i.actor !== me ? 'new' : ''}" href="${esc(i.url || 'activity.html')}"><span class="ic">${ICON[i.kind] || '🔔'}</span><div><b>${esc(i.title)}</b><span>${esc(i.body || '')}</span><small>${ago(i.at)}</small></div></a>`).join('') : '<div class="gh-empty">Chưa có thông báo.</div>';
+      $('#gh-flist').innerHTML = list.length ? list.slice(0, 20).map(i => `<a class="gh-fi ${new Date(i.at) > seen && i.actor !== me ? 'new' : ''}" href="${esc(i.url || 'activity.html')}"><span class="gh-ic">${ICON[i.kind] || '🔔'}</span><div><b>${esc(i.title)}</b><span>${esc(i.body || '')}</span><small>${ago(i.at)}</small></div></a>`).join('') : '<div class="gh-empty">Chưa có thông báo.</div>';
     };
     const load = async () => { const { data } = await client.from('activity_feed').select('id,at,kind,actor,actor_name,title,body,url').order('at', { ascending: false }).limit(30); if (data) { list = data; render(); } };
     const upsert = r => { list = [r, ...list.filter(x => x.id !== r.id)].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30); render(); };
@@ -122,5 +131,6 @@
     if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost')
       window.addEventListener('load', () => navigator.serviceWorker && navigator.serviceWorker.register(rel('sw.js')).catch(() => {}));
   })();
-  window.GH = { mount, gate, toast, setTheme, esc, ago };
+  function setActive(k) { document.querySelectorAll('.gh-side a[data-k],.gh-tabs a[data-k]').forEach(a => { const on = a.dataset.k === k; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); }
+  window.GH = { mount, gate, toast, setTheme, esc, ago, setActive };
 })();

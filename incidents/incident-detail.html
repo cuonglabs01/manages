@@ -74,7 +74,7 @@ async function load() {
   <section class="card"><dl class="dl">
     <dt>Ngày lập</dt><dd>${esc(inc.report_date || '—')}</dd>
     <dt>Người lập</dt><dd>${esc(inc.reporter_name || inc.creator?.full_name || '—')}${inc.creator?.department ? ' (' + esc(inc.creator.department) + ')' : ''}</dd>
-    <dt>Mã số máy</dt><dd>${esc(inc.system_name)}</dd><dt>Tên máy</dt><dd>${esc(mi?.name || '—')}</dd><dt>Bộ phận</dt><dd>${esc(mi?.section || '—')}</dd>
+    <dt>Mã số máy</dt><dd>${esc(inc.system_name)}</dd><dt>Tên máy</dt><dd>${esc(mName(inc) || '—')}</dd><dt>Bộ phận</dt><dd>${esc(mSect(inc) || '—')}</dd>
     <dt>Ngày giờ bắt đầu</dt><dd>${fmt(inc.started_at)}</dd><dt>Ngày giờ hoàn thành</dt><dd>${fmt(inc.resolved_at)}</dd>
     <dt>Thời gian stop</dt><dd>${esc(stop)}</dd>
     <dt>Mô tả nội dung</dt><dd>${esc(inc.description || '—')}</dd><dt>Hành động</dt><dd>${esc(inc.resolution || '—')}</dd>
