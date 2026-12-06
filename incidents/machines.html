@@ -11,19 +11,20 @@
 <title>Danh mục máy | Quản lý sự cố</title></head>
 <body><div class="shell"><main class="wrap">
 <div class="head"><div><h1>Danh mục máy</h1><div class="muted" id="cnt">Mã máy, tên máy và bộ phận dùng để chọn trong báo cáo. Chỉ xem được sau khi đăng nhập.</div></div>
-  <div class="row"><button id="add" class="primary" type="button">Thêm máy</button><button id="exp" type="button">Xuất Excel</button></div></div>
+  <div class="row"><button id="add" class="primary" type="button">Thêm máy</button><button id="tpl" type="button">Tải file CSV mẫu</button><button id="exp" type="button">Xuất Excel</button></div></div>
 <section class="card"><div class="row">
   <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã, tên, bộ phận"></div>
   <div><label for="fs">Bộ phận</label><select id="fs"><option value="">Tất cả</option></select></div>
   <div><label for="csv">Nhập từ file CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
   <div><label><input type="checkbox" id="deact"> Ngừng dùng các máy không có trong file</label></div></div>
-  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: Machine code, Machine name, Section (hoặc code, name, section). Mã đã có sẽ được cập nhật tên và bộ phận. Máy không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng" (máy ngừng dùng không hiện trong danh sách chọn nhưng báo cáo cũ vẫn hiện đúng tên). Báo cáo cũ không bị mất hay thay đổi mã máy.</div></section>
+  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: Machine code, Machine name, Section và (không bắt buộc) Images. Ở cột Images, nhiều ảnh cách nhau bằng dấu | (ví dụ https://a.com/1.jpg | https://a.com/2.jpg), mỗi link phải là https:// đầy đủ. Mã đã có sẽ được cập nhật tên và bộ phận. Máy không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng" (máy ngừng dùng không hiện trong danh sách chọn nhưng báo cáo cũ vẫn hiện đúng tên). Báo cáo cũ không bị mất hay thay đổi mã máy.</div></section>
 <section class="card" id="pform" hidden><h2 id="pt">Thêm máy</h2>
   <div class="form-grid"><div><label for="c1">Mã máy *</label><input id="c1" maxlength="60"></div><div><label for="c2">Tên máy *</label><input id="c2" maxlength="200"></div>
-  <div><label for="c3">Bộ phận</label><input id="c3" list="sl" maxlength="60"><datalist id="sl"></datalist></div><div><label><input type="checkbox" id="c4" checked> Đang sử dụng</label></div></div>
+  <div><label for="c3">Bộ phận</label><input id="c3" list="sl" maxlength="60"><datalist id="sl"></datalist></div><div><label><input type="checkbox" id="c4" checked> Đang sử dụng</label></div>
+  <div class="full"><label for="c5">Đường dẫn ảnh (https, tối đa 10)</label><textarea id="c5" rows="3" placeholder="Mỗi dòng một link, hoặc cách nhau bằng dấu |"></textarea><div class="imgprev" id="c5p"></div></div></div>
   <div class="error" id="perr" role="alert"></div>
   <div class="row"><button id="psave" class="primary" type="button">Lưu</button><button id="pcancel" type="button">Hủy</button><button id="pdel" class="danger" type="button" hidden>Xóa</button></div></section>
-<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Mã máy</th><th>Tên máy</th><th>Bộ phận</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></section>
+<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Ảnh</th><th>Mã máy</th><th>Tên máy</th><th>Bộ phận</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></section>
 </main></div>
 <script>
 let ctx, M = [], editId = null;
@@ -31,18 +32,22 @@ function render() {
   const q = $('#q').value.trim().toLowerCase(), s = $('#fs').value;
   const L = M.filter(m => (!s || m.section === s) && (!q || `${m.code} ${m.name} ${m.section || ''}`.toLowerCase().includes(q)));
   $('#cnt').textContent = `${M.length} máy` + (L.length !== M.length ? `, đang hiển thị ${L.length}` : '');
-  $('#tb').innerHTML = L.length ? L.slice(0, 500).map(m => `<tr><td>${esc(m.code)}</td><td>${esc(m.name)}</td><td>${esc(m.section || '')}</td><td>${m.active ? badge('b-ok', 'Đang dùng') : badge('b-warn', 'Ngừng dùng')}</td><td><button class="sm" data-e="${m.id}" type="button">Sửa</button></td></tr>`).join('') + (L.length > 500 ? `<tr><td colspan="5" class="muted">Hiển thị 500 dòng đầu, hãy tìm kiếm để thu hẹp.</td></tr>` : '')
-    : '<tr><td colspan="5" class="empty">Chưa có máy nào. Hãy chọn file CSV ở ô "Nhập từ file CSV".</td></tr>';
+  $('#tb').innerHTML = L.length ? L.slice(0, 500).map(m => `<tr><td>${thumb(m.images, m.name)}</td><td>${mLink(m.code)}</td><td>${esc(m.name)}</td><td>${esc(m.section || '')}</td><td>${m.active ? badge('b-ok', 'Đang dùng') : badge('b-warn', 'Ngừng dùng')}</td><td><button class="sm" data-e="${m.id}" type="button">Sửa</button></td></tr>`).join('') + (L.length > 500 ? `<tr><td colspan="6" class="muted">Hiển thị 500 dòng đầu, hãy tìm kiếm để thu hẹp.</td></tr>` : '')
+    : '<tr><td colspan="6" class="empty">Chưa có máy nào. Hãy chọn file CSV ở ô "Nhập từ file CSV".</td></tr>';
   $$('[data-e]').forEach(b => b.onclick = () => open(M.find(m => m.id === b.dataset.e)));
 }
+function prev() { const u = splitUrls($('#c5').value); $('#c5p').innerHTML = u.ok.map(x => `<img referrerpolicy="no-referrer" src="${esc(x)}" alt="">`).join('') + (u.bad.length ? `<span class="error">${u.bad.length} đường dẫn không hợp lệ (cần bắt đầu bằng https://)</span>` : ''); }
 function open(m) {
   editId = m ? m.id : null; $('#pform').hidden = false; $('#perr').textContent = ''; $('#pt').textContent = m ? 'Sửa máy' : 'Thêm máy'; $('#pdel').hidden = !m;
+  $('#c5').value = (m?.images || []).join('\n'); prev();
   $('#c1').value = m?.code || ''; $('#c2').value = m?.name || ''; $('#c3').value = m?.section || ''; $('#c4').checked = m ? m.active : true;
   $('#pform').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#c1').focus();
 }
 async function save() {
   const row = { code: $('#c1').value.trim(), name: $('#c2').value.trim(), section: $('#c3').value.trim() || null, active: $('#c4').checked };
+  const sp = splitUrls($('#c5').value); row.images = sp.ok;
   if (!row.code || !row.name) return $('#perr').textContent = 'Nhập mã máy và tên máy.';
+  if (sp.bad.length) return $('#perr').textContent = sp.bad.length + ' đường dẫn ảnh không hợp lệ: cần bắt đầu bằng https://';
   const r = editId ? await sb.from('machines').update(row).eq('id', editId) : await sb.from('machines').insert(row);
   if (r.error) return $('#perr').textContent = r.error.code === '23505' ? 'Mã máy này đã tồn tại.' : r.error.message;
   $('#pform').hidden = true; toast('Đã lưu.'); await load();
@@ -54,10 +59,13 @@ async function del() {
 }
 async function importRows(rows) {
   const h = rows.shift().map(x => x.trim().toLowerCase()), ix = n => h.findIndex(x => n.includes(x));
-  const ic = ix(['machine code', 'code', 'mã máy', 'mã']), inm = ix(['machine name', 'name', 'tên máy', 'tên']), is = ix(['section', 'bộ phận', 'bo phan']);
+  const ic = ix(['machine code', 'code', 'mã máy', 'mã']), inm = ix(['machine name', 'name', 'tên máy', 'tên']), is = ix(['section', 'bộ phận', 'bo phan']), ii = ix(['images', 'image', 'image_urls', 'image urls', 'ảnh', 'hình ảnh', 'anh', 'hinh anh']);
   if (ic < 0 || inm < 0) return toast('Thiếu cột Machine code và Machine name ở hàng tiêu đề.');
-  const seen = new Set(), out = [];
-  rows.forEach(r => { const code = (r[ic] || '').trim(), name = (r[inm] || '').trim(); if (!code || !name || seen.has(code.toUpperCase())) return; seen.add(code.toUpperCase()); out.push({ code, name, section: is >= 0 && r[is] ? r[is].trim() : null, active: true }); });
+  const seen = new Set(), out = []; let badUrls = 0;
+  rows.forEach(r => { const code = (r[ic] || '').trim(), name = (r[inm] || '').trim(); if (!code || !name || seen.has(code.toUpperCase())) return; seen.add(code.toUpperCase());
+    const o = { code, name, section: is >= 0 && r[is] ? r[is].trim() : null, active: true };
+    if (ii >= 0) { const sp = splitUrls(r[ii]); badUrls += sp.bad.length; o.images = sp.ok; }   // có cột ảnh: file là nguồn chính của ảnh; không có cột ảnh: giữ ảnh hiện tại
+    out.push(o); });
   if (!out.length) return toast('Không có dòng hợp lệ.');
   const keep0 = new Set(out.map(m => m.code.toUpperCase())), willOff = $('#deact').checked ? M.filter(m => m.active && !keep0.has(m.code.toUpperCase())).length : 0;
   if (!confirm(`Nhập ${out.length} máy? Mã đã có sẽ được cập nhật tên và bộ phận.` + (willOff ? `\n${willOff} máy không có trong file sẽ chuyển sang ngừng dùng.` : ''))) return;
@@ -69,9 +77,9 @@ async function importRows(rows) {
     off = gone.length;
   }
   try { localStorage.removeItem('machines_v3'); } catch (e) {}
-  toast(`Đã nhập ${out.length} máy` + (off ? `, ngừng dùng ${off} máy không có trong file.` : '.')); await load();
+  toast(`Đã nhập ${out.length} máy` + (off ? `, ngừng dùng ${off} máy không có trong file` : '') + (badUrls ? `. Bỏ qua ${badUrls} đường dẫn ảnh không hợp lệ (cần https://)` : '') + '.', 6000); await load();
 }
-async function exportX() { if (!M.length) return toast('Danh mục đang trống.'); await loadLib(XLSX_URL); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(M.map(m => ({ 'Machine code': m.code, 'Machine name': m.name, 'Section': m.section || '' }))), 'Máy'); XLSX.writeFile(wb, 'danh-muc-may.xlsx'); }
+async function exportX() { if (!M.length) return toast('Danh mục đang trống.'); await loadLib(XLSX_URL); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(M.map(m => ({ 'Machine code': m.code, 'Machine name': m.name, 'Section': m.section || '', 'Images': (m.images || []).join(' | ') }))), 'Máy'); XLSX.writeFile(wb, 'danh-muc-may.xlsx'); }
 async function load() {
   const { data, error } = await sb.from('machines').select('*').order('code').limit(5000);
   if (error) { toast(error.message); return; } M = data;
@@ -81,8 +89,10 @@ async function load() {
 (async () => {
   ctx = await requireAuth({ admin: true, active: 'machines' });
   $('#q').oninput = render; $('#fs').onchange = render; $('#add').onclick = () => open(null); $('#psave').onclick = save; $('#pdel').onclick = del; $('#pcancel').onclick = () => { $('#pform').hidden = true; };
-  $('#exp').onclick = exportX;
+  $('#exp').onclick = exportX; $('#c5').addEventListener('input', prev);
+  $('#tpl').onclick = () => csvDownload('mau-danh-muc-may.csv', 'Machine code,Machine name,Section,Images\nFV-ABC-01,Hot press machine No.1,BLK,https://example.com/may1-a.jpg | https://example.com/may1-b.jpg\nFV-ABC-02,Hot press machine No.2,BLK,\n');
   $('#csv').onchange = async e => { const f = e.target.files[0]; if (f) { await importRows(parseCSV(await f.text())); e.target.value = ''; } };
   await load();
+  if (qs('edit')) { const mm = M.find(x => x.code.toUpperCase() === qs('edit').toUpperCase()); if (mm) open(mm); }
 })();
 </script></body></html>

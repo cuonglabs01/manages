@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
+<title>Chi tiết linh kiện | Quản lý sự cố</title></head>
+<body><div class="shell"><main class="wrap">
+<div class="head"><div><div class="muted"><a id="bc" href="index.html">Trang chủ</a> / Linh kiện</div><h1 id="t">Đang tải...</h1><div class="muted" id="sub"></div></div>
+  <div class="row" id="acts"></div></div>
+<section class="card"><div class="gallery"><div id="gal"></div><div><dl class="dl" id="info" style="grid-template-columns:120px 1fr"></dl><div class="statgrid" id="stats"></div></div></div></section>
+<section class="card"><div class="row"><div><label><input type="checkbox" id="onlyAp" checked> Chỉ báo cáo đã duyệt</label></div></div></section>
+<div class="grid2">
+  <section class="card"><h2>Chi phí theo tháng</h2><div id="byMonth"></div></section>
+  <section class="card"><h2>Theo máy</h2><div class="tablewrap"><table class="rt"><thead><tr><th>Mã máy / tên máy</th><th>Số lượng</th><th>Chi phí</th></tr></thead><tbody id="tbM"></tbody></table></div></section></div>
+<section class="card"><h2>Các lần sử dụng gần đây</h2><div class="tablewrap"><table class="rt"><thead><tr><th>Báo cáo</th><th>Ngày</th><th>Máy</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody id="tbU"></tbody></table></div></section>
+</main></div>
+<script>
+const code = (qs('code') || '').trim();
+const vnd = n => Math.round(+n || 0).toLocaleString('vi-VN') + ' đ';
+let part = null, rows = [];
+function bars(el, entries) {
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  el.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><i style="width:${v / max * 100}%"></i><b>${vnd(v)}</b></div>`).join('') : '<div class="empty">Chưa có dữ liệu.</div>';
+}
+function render() {
+  const R = rows.filter(r => !$('#onlyAp').checked || r.incident.approval === 'approved');
+  const qty = R.reduce((a, r) => a + +r.qty, 0), cost = R.reduce((a, r) => a + +r.line_total, 0), reps = new Set(R.map(r => r.incident.id)).size;
+  $('#stats').innerHTML = `<div><b>${reps}</b><span>Báo cáo đã dùng</span></div><div><b>${qty.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ${esc(part?.unit || '')}</b><span>Tổng số lượng</span></div>
+    <div><b>${vnd(cost)}</b><span>Tổng chi phí</span></div><div><b>${R[0] ? fmt(R[0].incident.started_at) : '—'}</b><span>Lần dùng gần nhất</span></div>`;
+  const mo = {}, mc = {};
+  R.forEach(r => { const k = r.incident.started_at.slice(0, 7); mo[k] = (mo[k] || 0) + +r.line_total; const c = r.incident.system_name; const a = mc[c] = mc[c] || { q: 0, c: 0 }; a.q += +r.qty; a.c += +r.line_total; });
+  bars($('#byMonth'), Object.entries(mo).sort().slice(-12));
+  $('#tbM').innerHTML = Object.keys(mc).length ? Object.entries(mc).sort((a, b) => b[1].c - a[1].c).map(([c, a]) => `<tr><td>${mLink(c)}<div class="muted">${esc(mInfo(c)?.name || '')}</div></td><td>${a.q.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}</td><td>${vnd(a.c)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">Chưa có dữ liệu.</td></tr>';
+  $('#tbU').innerHTML = R.length ? R.slice(0, 50).map(r => `<tr class="click" data-id="${r.incident.id}"><td>${esc(r.incident.code)}</td><td>${fmt(r.incident.started_at)}</td><td>${mLink(r.incident.system_name)}</td><td>${(+r.qty).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ${esc(r.unit || '')}</td><td>${vnd(r.unit_price)}</td><td>${vnd(r.line_total)}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">Chưa có lần sử dụng nào.</td></tr>';
+  $$('#tbU tr.click').forEach(tr => tr.onclick = () => location.href = 'incident-detail.html?id=' + tr.dataset.id);
+}
+(async () => {
+  const ctx = await requireAuth({ active: ctx0() });
+  if (ctx.profile.role === 'admin') { $('#bc').href = 'parts.html?tab=catalog'; $('#bc').textContent = 'Danh mục linh kiện'; }
+  if (!code) { location.href = ctx.profile.role === 'admin' ? 'parts.html?tab=catalog' : 'index.html'; return; }
+  await loadMachines();
+  const { data: ps, error } = await sb.from('parts').select('*').ilike('code', likeEsc(code)).limit(1);
+  if (error) { $('#t').textContent = 'Không tải được dữ liệu'; $('#sub').textContent = error.message; return; }
+  part = ps && ps[0];
+  if (!part) { $('#t').textContent = code; $('#sub').innerHTML = badge('b-warn', 'Không tìm thấy trong danh mục linh kiện'); gallery($('#gal'), []); return; }
+  document.title = part.code + ' | Quản lý sự cố';
+  $('#t').textContent = part.code + ' — ' + part.name;
+  $('#sub').innerHTML = part.active ? badge('b-ok', 'Đang dùng') : badge('b-warn', 'Ngừng dùng');
+  gallery($('#gal'), part.images, part.name);
+  $('#info').innerHTML = `<dt>Mã</dt><dd>${esc(part.code)}</dd><dt>Tên</dt><dd>${esc(part.name)}</dd><dt>Đơn vị</dt><dd>${esc(part.unit)}</dd><dt>Đơn giá hiện tại</dt><dd>${vnd(part.unit_price)}</dd><dt>Nhóm</dt><dd>${esc(part.category || '—')}</dd><dt>Ghi chú</dt><dd>${esc(part.note || '—')}</dd>`;
+  if (ctx.profile.role === 'admin') $('#acts').innerHTML = `<a class="btn" href="parts.html?tab=catalog&edit=${encodeURIComponent(part.code)}">Sửa thông tin và ảnh</a>`;
+  const { data, error: e2 } = await sb.from('incident_parts').select('qty,unit,unit_price,line_total,incident:incidents!inner(id,code,system_name,started_at,approval)').eq('part_id', part.id).limit(5000);
+  if (e2) { toast(e2.message); return; }
+  rows = (data || []).sort((a, b) => b.incident.started_at.localeCompare(a.incident.started_at));
+  $('#onlyAp').onchange = render; render();
+})();
+function ctx0() { return 'partscat'; }
+</script></body></html>

@@ -37,8 +37,8 @@
   <button id="add" class="primary" type="button">Thêm linh kiện</button>
   <div><label for="csv">Nhập từ CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
   <div><label><input type="checkbox" id="deact"> Ngừng dùng các linh kiện không có trong file</label></div>
-  <button id="exportC" type="button">Xuất danh mục</button></div>
-  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: code, name, unit, unit_price, category (có thể dùng tiêu đề tiếng Việt: mã, tên, đơn vị, đơn giá, nhóm). Mã đã có sẽ được cập nhật. Linh kiện không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng". Báo cáo cũ đã lưu sẵn tên, đơn vị và đơn giá của từng linh kiện nên không bị ảnh hưởng khi bạn đổi giá, ngừng dùng hay xóa linh kiện.</div></section>
+  <button id="tplC" type="button">Tải file CSV mẫu</button><button id="exportC" type="button">Xuất danh mục</button></div>
+  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: code, name, unit, unit_price, category và (không bắt buộc) images (có thể dùng tiêu đề tiếng Việt: mã, tên, đơn vị, đơn giá, nhóm, ảnh). Ở cột images, nhiều ảnh cách nhau bằng dấu | (ví dụ https://a.com/1.jpg | https://a.com/2.jpg), mỗi link phải là https:// đầy đủ. Mã đã có sẽ được cập nhật. Linh kiện không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng". Báo cáo cũ đã lưu sẵn tên, đơn vị và đơn giá của từng linh kiện nên không bị ảnh hưởng khi bạn đổi giá, ngừng dùng hay xóa linh kiện.</div></section>
 <section class="card" id="pform" hidden><h2 id="pformT">Thêm linh kiện</h2>
   <div class="form-grid">
     <div><label for="pcode">Mã linh kiện *</label><input id="pcode" maxlength="60"></div>
@@ -47,10 +47,11 @@
     <div><label for="pprice">Đơn giá (đ)</label><input id="pprice" type="number" min="0" step="any" inputmode="decimal"></div>
     <div><label for="pcat">Nhóm</label><input id="pcat" maxlength="60"></div>
     <div><label><input type="checkbox" id="pact" checked style="width:auto"> Đang sử dụng (hiện trong danh sách chọn)</label></div>
-    <div class="full"><label for="pnote">Ghi chú</label><input id="pnote"></div></div>
+    <div class="full"><label for="pnote">Ghi chú</label><input id="pnote"></div>
+    <div class="full"><label for="pimg">Đường dẫn ảnh (https, tối đa 10)</label><textarea id="pimg" rows="3" placeholder="Mỗi dòng một link, hoặc cách nhau bằng dấu |"></textarea><div class="imgprev" id="pimgp"></div></div></div>
   <div class="error" id="perr" role="alert"></div>
   <div class="row"><button id="psave" class="primary" type="button">Lưu</button><button id="pcancel" type="button">Hủy</button><button id="pdel" class="danger" type="button" hidden>Xóa</button></div></section>
-<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Đơn giá</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tbC2"></tbody></table></div></section>
+<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Ảnh</th><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Đơn giá</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tbC2"></tbody></table></div></section>
 </div>
 </main></div>
 <script>
@@ -97,18 +98,18 @@ function renderS() {
   bars($('#byMonth'), Object.entries(months).sort().slice(-12), true);
   bars($('#bySec'), Object.entries(secs).sort((a, b) => b[1] - a[1]).slice(0, 10), true);
   const PL = Object.values(parts).sort((a, b) => b.cost - a.cost);
-  $('#tbP').innerHTML = PL.length ? PL.map(p => `<tr class="click" data-k="${esc(p.key)}"><td>${esc(p.code || '—')}</td><td>${esc(p.name)}${p.out ? ' <span class="badge b-warn">ngoài danh mục</span>' : ''}</td><td>${num(p.qty)} ${esc(p.unit)}</td><td>${p.reps.size}</td><td>${vnd(p.cost)}</td></tr>`).join('')
+  $('#tbP').innerHTML = PL.length ? PL.map(p => `<tr class="click" data-k="${esc(p.key)}"><td>${pLink(p.code)}</td><td>${esc(p.name)}${p.out ? ' <span class="badge b-warn">ngoài danh mục</span>' : ''}</td><td>${num(p.qty)} ${esc(p.unit)}</td><td>${p.reps.size}</td><td>${vnd(p.cost)}</td></tr>`).join('')
     : '<tr><td colspan="5" class="empty">Chưa có linh kiện nào được dùng trong bộ lọc này.</td></tr>';
   $$('#tbP tr.click').forEach(tr => tr.onclick = () => { drillKey = tr.dataset.k; drill(R); });
   const ML = Object.values(mach).sort((a, b) => b.cost - a.cost);
-  $('#tbM').innerHTML = ML.length ? ML.map(m => `<tr><td>${esc(m.code)}<div class="muted">${esc(mInfo(m.code)?.name || '')}</div></td><td>${esc(mInfo(m.code)?.section || '')}</td><td>${m.reps.size}</td><td>${vnd(m.cost)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Chưa có dữ liệu.</td></tr>';
+  $('#tbM').innerHTML = ML.length ? ML.map(m => `<tr><td>${mLink(m.code)}<div class="muted">${esc(mInfo(m.code)?.name || '')}</div></td><td>${esc(mInfo(m.code)?.section || '')}</td><td>${m.reps.size}</td><td>${vnd(m.cost)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Chưa có dữ liệu.</td></tr>';
   if (drillKey) drill(R); else $('#drillCard').hidden = true;
 }
 function drill(R) {
   const L = R.filter(r => (r.part_id || ('x:' + (r.part_name || '').toLowerCase())) === drillKey).sort((a, b) => b.incident.started_at.localeCompare(a.incident.started_at));
   if (!L.length) { $('#drillCard').hidden = true; return; }
   $('#drillCard').hidden = false; $('#drillT').textContent = 'Chi tiết: ' + L[0].part_name;
-  $('#tbD').innerHTML = L.map(r => `<tr><td><a href="incident-detail.html?id=${r.incident.id}">${esc(r.incident.code)}</a></td><td>${fmt(r.incident.started_at)}</td><td>${esc(r.incident.system_name)}</td><td>${num(r.qty)} ${esc(r.unit || '')}</td><td>${vnd(r.unit_price)}</td><td>${vnd(r.line_total)}</td></tr>`).join('');
+  $('#tbD').innerHTML = L.map(r => `<tr><td><a href="incident-detail.html?id=${r.incident.id}">${esc(r.incident.code)}</a></td><td>${fmt(r.incident.started_at)}</td><td>${mLink(r.incident.system_name)}</td><td>${num(r.qty)} ${esc(r.unit || '')}</td><td>${vnd(r.unit_price)}</td><td>${vnd(r.line_total)}</td></tr>`).join('');
 }
 async function exportS() {
   const R = rowsF(); if (!R.length) return toast('Không có dữ liệu để xuất.');
@@ -127,22 +128,26 @@ async function exportS() {
 function renderC() {
   const q = $('#q').value.trim().toLowerCase();
   const L = CAT.filter(p => !q || `${p.code} ${p.name} ${p.category || ''}`.toLowerCase().includes(q));
-  $('#tbC2').innerHTML = L.length ? L.map(p => `<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td>${vnd(p.unit_price)}</td><td>${esc(p.category || '')}</td>
+  $('#tbC2').innerHTML = L.length ? L.map(p => `<tr><td>${thumb(p.images, p.name)}</td><td>${pLink(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.unit)}</td><td>${vnd(p.unit_price)}</td><td>${esc(p.category || '')}</td>
     <td>${p.active ? badge('b-ok', 'Đang dùng') : badge('b-warn', 'Ngừng dùng')}</td><td><button type="button" data-e="${p.id}">Sửa</button></td></tr>`).join('')
-    : '<tr><td colspan="7" class="empty">Chưa có linh kiện nào. Bấm "Thêm linh kiện" hoặc nhập từ CSV.</td></tr>';
+    : '<tr><td colspan="8" class="empty">Chưa có linh kiện nào. Bấm "Thêm linh kiện" hoặc nhập từ CSV.</td></tr>';
   $$('[data-e]').forEach(b => b.onclick = () => openForm(CAT.find(p => p.id === b.dataset.e)));
 }
+function prevI() { const u = splitUrls($('#pimg').value); $('#pimgp').innerHTML = u.ok.map(x => `<img referrerpolicy="no-referrer" src="${esc(x)}" alt="">`).join('') + (u.bad.length ? `<span class="error">${u.bad.length} đường dẫn không hợp lệ (cần bắt đầu bằng https://)</span>` : ''); }
 function openForm(p) {
   editId = p ? p.id : null; $('#pform').hidden = false; $('#perr').textContent = '';
   $('#pformT').textContent = p ? 'Sửa linh kiện' : 'Thêm linh kiện'; $('#pdel').hidden = !p;
   $('#pcode').value = p?.code || ''; $('#pname').value = p?.name || ''; $('#punit').value = p?.unit || 'cái'; $('#pprice').value = p ? p.unit_price : '';
+  $('#pimg').value = (p?.images || []).join('\n'); prevI();
   $('#pcat').value = p?.category || ''; $('#pnote').value = p?.note || ''; $('#pact').checked = p ? p.active : true;
   $('#pform').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#pcode').focus();
 }
 async function saveP() {
   const row = { code: $('#pcode').value.trim(), name: $('#pname').value.trim(), unit: $('#punit').value.trim() || 'cái', unit_price: +$('#pprice').value || 0,
     category: $('#pcat').value.trim() || null, note: $('#pnote').value.trim() || null, active: $('#pact').checked };
+  const sp = splitUrls($('#pimg').value); row.images = sp.ok;
   if (!row.code || !row.name) return $('#perr').textContent = 'Nhập mã và tên linh kiện.';
+  if (sp.bad.length) return $('#perr').textContent = sp.bad.length + ' đường dẫn ảnh không hợp lệ: cần bắt đầu bằng https://';
   if (row.unit_price < 0) return $('#perr').textContent = 'Đơn giá không được âm.';
   const r = editId ? await sb.from('parts').update(row).eq('id', editId) : await sb.from('parts').insert(row);
   if (r.error) return $('#perr').textContent = r.error.code === '23505' ? 'Mã linh kiện này đã tồn tại.' : r.error.message;
@@ -159,23 +164,25 @@ async function importCsv(file) {
   const rows = parseCSV(await file.text()); if (rows.length < 2) return toast('File CSV trống.');
   const h = rows.shift().map(x => x.trim().toLowerCase());
   const ix = names => h.findIndex(x => names.includes(x));
-  const ic = ix(['code', 'mã', 'ma', 'part code']), inm = ix(['name', 'tên', 'ten', 'part name']), iu = ix(['unit', 'đơn vị', 'don vi']), ip = ix(['unit_price', 'price', 'đơn giá', 'don gia']), ig = ix(['category', 'nhóm', 'nhom']);
+  const ic = ix(['code', 'mã', 'ma', 'part code']), inm = ix(['name', 'tên', 'ten', 'part name']), iu = ix(['unit', 'đơn vị', 'don vi']), ip = ix(['unit_price', 'price', 'đơn giá', 'don gia']), ig = ix(['category', 'nhóm', 'nhom']), ii = ix(['images', 'image', 'image_urls', 'image urls', 'ảnh', 'hình ảnh', 'anh', 'hinh anh']);
   if (ic < 0 || inm < 0) return toast('Thiếu cột code và name ở hàng tiêu đề.');
-  const seen = new Set(), out = [];
+  const seen = new Set(), out = []; let badUrls = 0;
   rows.forEach(r => { const code = (r[ic] || '').trim(), name = (r[inm] || '').trim(); if (!code || !name || seen.has(code.toUpperCase())) return; seen.add(code.toUpperCase());
-    out.push({ code, name, unit: ((iu >= 0 && r[iu]) || 'cái').trim(), unit_price: Math.max(0, +String(ip >= 0 ? r[ip] : 0).replace(/[^\d.]/g, '') || 0), category: ig >= 0 && r[ig] ? r[ig].trim() : null }); });
+    const o = { code, name, unit: ((iu >= 0 && r[iu]) || 'cái').trim(), unit_price: Math.max(0, +String(ip >= 0 ? r[ip] : 0).replace(/[^\d.]/g, '') || 0), category: ig >= 0 && r[ig] ? r[ig].trim() : null };
+    if (ii >= 0) { const sp = splitUrls(r[ii]); badUrls += sp.bad.length; o.images = sp.ok; }   // có cột ảnh: file là nguồn chính của ảnh; không có cột ảnh: giữ ảnh hiện tại
+    out.push(o); });
   if (!out.length) return toast('Không có dòng hợp lệ.');
   const keep = new Set(out.map(p => p.code.toUpperCase())), gone = $('#deact').checked ? CAT.filter(p => p.active && !keep.has(p.code.toUpperCase())).map(p => p.code) : [];
   if (!confirm('Nhập ' + out.length + ' linh kiện? Mã đã có sẽ được cập nhật tên, đơn vị, đơn giá.' + (gone.length ? '\n' + gone.length + ' linh kiện không có trong file sẽ chuyển sang ngừng dùng.' : ''))) return;
   for (let i = 0; i < out.length; i += 200) { const { error } = await sb.from('parts').upsert(out.slice(i, i + 200), { onConflict: 'code' }); if (error) return toast(error.message); }
   for (let i = 0; i < gone.length; i += 100) { const { error } = await sb.from('parts').update({ active: false }).in('code', gone.slice(i, i + 100)); if (error) return toast(error.message); }
-  toast('Đã nhập ' + out.length + ' linh kiện' + (gone.length ? ', ngừng dùng ' + gone.length : '') + '.'); $('#csv').value = ''; await loadCat(); renderC();
+  toast('Đã nhập ' + out.length + ' linh kiện' + (gone.length ? ', ngừng dùng ' + gone.length : '') + (badUrls ? '. Bỏ qua ' + badUrls + ' đường dẫn ảnh không hợp lệ (cần https://)' : '') + '.', 6000); $('#csv').value = ''; await loadCat(); renderC();
 }
 async function exportC() {
   if (!CAT.length) return toast('Danh mục đang trống.');
   await loadLib(XLSX_URL);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(CAT.map(p => ({ code: p.code, name: p.name, unit: p.unit, unit_price: +p.unit_price, category: p.category || '', active: p.active ? 'x' : '' }))), 'Danh mục');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(CAT.map(p => ({ code: p.code, name: p.name, unit: p.unit, unit_price: +p.unit_price, category: p.category || '', images: (p.images || []).join(' | '), active: p.active ? 'x' : '' }))), 'Danh mục');
   XLSX.writeFile(wb, `danh-muc-linh-kien-${dstr(new Date())}.xlsx`);
 }
 async function loadCat() {
@@ -195,6 +202,8 @@ async function loadCat() {
   await loadCat(); renderC();
   $('#tabS').onclick = () => show('S'); $('#tabC').onclick = () => show('C'); show(qs('tab') === 'catalog' ? 'C' : 'S');
   $('#q').oninput = renderC; $('#add').onclick = () => openForm(null); $('#psave').onclick = saveP; $('#pdel').onclick = delP;
-  $('#pcancel').onclick = () => { $('#pform').hidden = true; }; $('#csv').onchange = e => e.target.files[0] && importCsv(e.target.files[0]); $('#exportC').onclick = exportC;
+  $('#pcancel').onclick = () => { $('#pform').hidden = true; }; $('#csv').onchange = e => e.target.files[0] && importCsv(e.target.files[0]); $('#exportC').onclick = exportC; $('#pimg').addEventListener('input', prevI);
+  $('#tplC').onclick = () => csvDownload('mau-danh-muc-linh-kien.csv', 'code,name,unit,unit_price,category,images\nA-001,Cảm biến tiệm cận,cái,150000,Cảm biến,https://example.com/a1.jpg | https://example.com/a2.jpg\nA-002,Dây điện 2.5mm,m,12000,Điện,\n');
+  if (qs('edit')) { const pp = CAT.find(x => x.code.toUpperCase() === qs('edit').toUpperCase()); if (pp) { show('C'); openForm(pp); } }
 })();
 </script></body></html>

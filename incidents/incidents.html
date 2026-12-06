@@ -58,7 +58,7 @@ async function load() {
   $('#count').textContent = total ? `${total} sự cố` : 'Không có sự cố nào';
   $('#tb').innerHTML = data.length ? data.map(r => {
     const stop = r.stop_minutes != null ? r.stop_minutes + ' phút' : (r.resolved_at ? fmtDur(hoursBetween(r.started_at, r.resolved_at)) : '—');
-    return `<tr class="click" data-id="${r.id}"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${esc(r.system_name)}<div class="muted">${esc(mName(r))}</div></td>
+    return `<tr class="click" data-id="${r.id}"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${mLink(r.system_name)}<div class="muted">${esc(mName(r))}</div></td>
     <td>${fmt(r.started_at)}</td><td>${stop}</td><td>${stateBadge(r)}</td><td>${apprBadge(r.approval)}</td><td>${esc(r.reporter_name || r.creator?.full_name || '')}</td></tr>`; }).join('')
     : '<tr><td colspan="8" class="empty">Không có sự cố nào khớp bộ lọc. Thử bỏ bớt bộ lọc hoặc báo cáo sự cố mới.</td></tr>';
   $('#pg').textContent = `Trang ${page}/${pages}`; $('#prev').disabled = page <= 1; $('#next').disabled = page >= pages;
@@ -104,7 +104,7 @@ async function exportXlsx() {
   const mc = await loadMachines();
   $('#sect').innerHTML += mc.sections.map(s => `<option>${esc(s)}</option>`).join('');
   $('#mcl').innerHTML = mc.list.map(m => `<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('');
-  if (qs('approval')) $('#appr').value = qs('approval'); if (qs('state')) $('#state').value = qs('state'); if (qs('mine')) $('#mine').checked = true;
+  if (qs('approval')) $('#appr').value = qs('approval'); if (qs('state')) $('#state').value = qs('state'); if (qs('mine')) $('#mine').checked = true; if (qs('mc')) $('#mc').value = qs('mc');
   ['appr', 'state', 'sect', 'from', 'to', 'mine'].forEach(i => $('#' + i).addEventListener('change', soon));
   ['q', 'mc'].forEach(i => $('#' + i).addEventListener('input', soon));
   $('#reset').onclick = () => { ['q', 'mc', 'appr', 'state', 'sect', 'from', 'to'].forEach(i => $('#' + i).value = ''); $('#mine').checked = false; soon(); };

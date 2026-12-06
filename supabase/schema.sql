@@ -316,3 +316,6 @@ create policy ip_delete on public.incident_parts for delete to authenticated
 --   * Xóa máy khỏi danh mục: báo cáo cũ giữ nguyên mã, tên máy và bộ phận
 --   * Đổi tên hoặc bộ phận của máy: các báo cáo của máy đó được cập nhật theo
 --   * Linh kiện: incident_parts lưu sẵn mã, tên, đơn vị, đơn giá; part_id chỉ là liên kết tham khảo (on delete set null)
+
+-- Cập nhật: ảnh của máy và linh kiện (migration machine_part_images)
+--   machines.images, parts.images: mảng đường dẫn https tuyệt đối, tối đa 10, kiểm tra bằng private.valid_urls()

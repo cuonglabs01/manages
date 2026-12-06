@@ -4,6 +4,8 @@
   const rel = f => SRC ? new URL(f, SRC).href : f;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (s, r = document) => r.querySelector(s);
+  const NOIMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><rect width="320" height="240" fill="#e9edf1"/><g fill="none" stroke="#9aa7b4" stroke-width="8" stroke-linejoin="round"><rect x="90" y="70" width="140" height="100" rx="10"/><circle cx="130" cy="105" r="12"/><path d="M96 160l45-38 30 24 22-18 31 32"/></g><text x="160" y="205" font-family="Arial,sans-serif" font-size="22" fill="#7d8a97" text-anchor="middle">No image</text></svg>');
+  document.addEventListener('error', e => { const i = e.target; if (i && i.tagName === 'IMG' && !i.dataset.fb) { i.dataset.fb = '1'; i.src = NOIMG; } }, true);   // ảnh lỗi hoặc link hỏng: thay bằng ảnh mặc định
   const ICON = { report_created: '➕', report_approved: '✅', report_rejected: '⛔', report_updated: '✏️', report_resubmitted: '🔁', report_deleted: '🗑️', parts_changed: '🔧', machines_changed: '🏭', user_pending: '👤', user_activated: '🎉' };
   const ago = d => { const s = (Date.now() - new Date(d)) / 1000; if (s < 60) return 'vừa xong'; if (s < 3600) return Math.floor(s / 60) + ' phút trước'; if (s < 86400) return Math.floor(s / 3600) + ' giờ trước'; if (s < 604800) return Math.floor(s / 86400) + ' ngày trước'; return new Date(d).toLocaleDateString('vi-VN'); };
   let state = { feedTimer: 0, channel: null, onclose: [] };
@@ -58,7 +60,14 @@
     const open = v => { document.body.classList.toggle('gh-open', v); $('.gh-burger').setAttribute('aria-expanded', v); };
     let hideT = 0; const wide = () => matchMedia('(min-width:1024px)').matches;
     const arm = ms => { clearTimeout(hideT); if (tool && wide()) hideT = setTimeout(() => { if (!side.matches(':hover') && !document.querySelector('.gh-menu:not([hidden])')) open(false); }, ms); };
-    $('.gh-burger').onclick = () => { const v = !document.body.classList.contains('gh-open'); open(v); if (v) arm(4000); }; $('#gh-more').onclick = () => open(true); ov.onclick = () => open(false);
+    const collapsedKey = 'gh-collapsed';
+    if (!tool && wide()) { try { if (localStorage.getItem(collapsedKey) === '1') document.body.classList.add('gh-collapsed'); } catch (e) {} }
+    $('.gh-burger').onclick = () => {
+      if (!tool && wide()) { const c = !document.body.classList.contains('gh-collapsed'); document.body.classList.toggle('gh-collapsed', c); try { localStorage.setItem(collapsedKey, c ? '1' : ''); } catch (e) {} return; }
+      const v = !document.body.classList.contains('gh-open'); open(v); if (v) arm(4000);
+    };
+    $('#gh-more').onclick = () => open(true); ov.onclick = () => open(false);
+    window.addEventListener('resize', () => { if (!tool && wide()) open(false); });
     if (tool) {   // máy tính: menu hiện khi vào trang rồi tự ẩn; di chuột sát mép trái để hiện lại. Máy tính bảng, điện thoại: bấm ☰
       const edge = document.createElement('div'); edge.className = 'gh-edge'; document.body.appendChild(edge);
       edge.addEventListener('mouseenter', () => { if (wide()) { open(true); arm(4000); } });
@@ -132,5 +141,6 @@
       window.addEventListener('load', () => navigator.serviceWorker && navigator.serviceWorker.register(rel('sw.js')).catch(() => {}));
   })();
   function setActive(k) { document.querySelectorAll('.gh-side a[data-k],.gh-tabs a[data-k]').forEach(a => { const on = a.dataset.k === k; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); }
-  window.GH = { mount, gate, toast, setTheme, esc, ago, setActive };
+  window.NOIMG = NOIMG;
+  window.GH = { mount, gate, toast, setTheme, esc, ago, setActive, NOIMG };
 })();

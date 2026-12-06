@@ -1,18 +1,18 @@
-/* Khung giao diện chung: header, menu, thanh tab dưới, thông báo. Dùng cho mọi trang kể cả trang báo cáo. */
+/* Khung giao diện chung: header, menu, thanh tab dưới, thông báo. Dùng cho mọi trang kể cả trang báo cáo.
+   Máy tính (từ 1024px): menu bên trái. Máy tính bảng và điện thoại (dưới 1024px): menu dạng ngăn kéo + thanh tab dưới đáy. */
 :root{--gh-top:56px;--gh-side:232px;--gh-sub:#e3edf9;--gh-bg:#fff;--gh-ink:#18222d;--gh-muted:#5d6b79;--gh-line:#d6dce3;--gh-accent:#1d4f91;--gh-accent-ink:#fff;--gh-hover:#eef1f4;--gh-badge:#b3261e}
 :root[data-theme="dark"]{--gh-sub:#1f3047;--gh-bg:#1b232c;--gh-ink:#e6ebf0;--gh-muted:#97a5b3;--gh-line:#2e3a46;--gh-accent:#6ea8ff;--gh-accent-ink:#0b1622;--gh-hover:#26313c}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]){--gh-sub:#1f3047;--gh-bg:#1b232c;--gh-ink:#e6ebf0;--gh-muted:#97a5b3;--gh-line:#2e3a46;--gh-accent:#6ea8ff;--gh-accent-ink:#0b1622;--gh-hover:#26313c}}
-body.gh{padding-top:var(--gh-top)}
-.gh-top{position:fixed;inset:0 0 auto 0;height:var(--gh-top);z-index:1000;display:flex;align-items:center;gap:.6rem;padding:0 .75rem;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box;background:var(--gh-bg);color:var(--gh-ink);border-bottom:1px solid var(--gh-line);font:15px/1.4 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.gh{padding-top:var(--gh-top);overflow-x:hidden}
+.gh-top{position:fixed;inset:0 0 auto 0;height:var(--gh-top);z-index:1000;display:flex;align-items:center;gap:.5rem;padding:0 .75rem;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box;background:var(--gh-bg);color:var(--gh-ink);border-bottom:1px solid var(--gh-line);font:15px/1.4 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .gh-top *{box-sizing:border-box}
 .gh-top button,.gh-side button,.gh-tabs button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.gh-burger{display:none;width:44px;height:44px;font-size:22px;border-radius:8px}
+.gh-burger{display:block;flex:none;width:44px;height:44px;font-size:22px;border-radius:8px}
 .gh-burger:hover,.gh-ib:hover{background:var(--gh-hover)}
 .gh-brand{display:flex;align-items:center;gap:.5rem;color:var(--gh-ink);text-decoration:none;font-weight:600;white-space:nowrap}
-.gh-brand img{height:30px;width:auto;max-width:90px;object-fit:contain}
 .gh-title{flex:1;min-width:0;color:var(--gh-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gh-right{display:flex;align-items:center;gap:.25rem;margin-left:auto}
-.gh-ib{position:relative;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:0 .6rem;border-radius:8px;font-size:19px}
+.gh-right{display:flex;align-items:center;gap:.25rem;margin-left:auto;min-width:0}
+.gh-ib{position:relative;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:0 .6rem;border-radius:8px;font-size:19px;min-width:0}
 .gh-badge{position:absolute;top:3px;right:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gh-badge);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:600}
 .gh-av{width:30px;height:30px;border-radius:50%;background:var(--gh-accent);color:var(--gh-accent-ink);display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
 .gh-uname{font-size:14px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -39,7 +39,7 @@ body.gh{padding-top:var(--gh-top)}
 .gh-empty{padding:1rem;text-align:center;color:var(--gh-muted);font-size:14px}
 .gh-net{font-size:12px;background:#b36b00;color:#fff;border-radius:99px;padding:.15rem .6rem;white-space:nowrap}
 /* menu bên trái */
-.gh-side{position:fixed;top:calc(var(--gh-top) + env(safe-area-inset-top,0px));bottom:0;left:0;width:var(--gh-side);background:#1b2733;color:#c9d3dd;padding:.75rem .6rem;display:flex;flex-direction:column;gap:2px;overflow:auto;z-index:900;font:15px/1.4 "IBM Plex Sans",system-ui,sans-serif}
+.gh-side{position:fixed;top:calc(var(--gh-top) + env(safe-area-inset-top,0px));bottom:0;left:0;width:var(--gh-side);background:#1b2733;color:#c9d3dd;padding:.75rem .6rem;display:flex;flex-direction:column;gap:2px;overflow:auto;z-index:900;font:15px/1.4 "IBM Plex Sans",system-ui,sans-serif;transition:transform .2s}
 .gh-side a{position:relative;display:flex;align-items:center;gap:.7rem;padding:.6rem .7rem;border-radius:8px;color:inherit;text-decoration:none;min-height:44px}
 .gh-side a:hover{background:rgba(255,255,255,.08)}
 .gh-side a.on{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
@@ -47,9 +47,17 @@ body.gh{padding-top:var(--gh-top)}
 .gh-side .gh-b{margin-left:auto;background:#e0554c;color:#fff;border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 5px}
 .gh-side .gh-sp{flex:1}
 .gh-side .gh-sub{font-size:12px;color:#8fa1b3;padding:.4rem .7rem}
-body.gh main.wrap{margin-left:var(--gh-side)}
+/* nội dung nằm bên phải menu, không bao giờ rộng hơn màn hình */
+body.gh main.wrap{margin-left:var(--gh-side);width:auto;min-width:0;transition:margin-left .2s}
 .gh-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:850;display:none}
-/* thanh tab dưới (điện thoại) */
+.gh-edge{display:none}
+/* máy tính: thu gọn menu bằng nút ☰ (ghi nhớ lựa chọn) */
+@media (min-width:1024px){
+  body.gh-collapsed:not(.gh-tool){--gh-side:0px}
+  body.gh-collapsed:not(.gh-tool) .gh-side{transform:translateX(-100%)}
+  .gh-ov{display:none!important}
+}
+/* thanh tab dưới (máy tính bảng, điện thoại) */
 .gh-tabs{display:none;position:fixed;left:0;right:0;bottom:0;z-index:950;background:var(--gh-bg);border-top:1px solid var(--gh-line);padding-bottom:env(safe-area-inset-bottom,0px);font:12px/1.2 "IBM Plex Sans",system-ui,sans-serif}
 .gh-tabs a,.gh-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;color:var(--gh-muted);text-decoration:none;position:relative}
 .gh-tabs a.on{color:var(--gh-accent);font-weight:600}
@@ -57,37 +65,25 @@ body.gh main.wrap{margin-left:var(--gh-side)}
 .gh-tabs .gh-plus{flex:none;width:56px;height:56px;margin-top:-18px;border-radius:50%;background:var(--gh-accent);color:var(--gh-accent-ink)!important;box-shadow:0 4px 12px rgba(0,0,0,.25);min-height:0}
 .gh-tabs .gh-plus .gh-ic{font-size:26px}
 .gh-tabs .gh-b{position:absolute;top:4px;left:calc(50% + 6px);background:var(--gh-badge);color:#fff;border-radius:9px;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px}
-/* máy tính bảng: menu thu gọn thành cột biểu tượng */
-@media (min-width:768px) and (max-width:1023px){
-  :root{--gh-side:64px}
-  body.gh-tool{--gh-side:0px}
-  body:not(.gh-tool) .gh-side a span.t,body:not(.gh-tool) .gh-side .gh-sub{display:none}
-  body:not(.gh-tool) .gh-side a{justify-content:center;padding:.6rem}
-  body:not(.gh-tool) .gh-side .gh-b{position:absolute;top:2px;right:6px;margin:0}
-}
-/* điện thoại: menu thành ngăn kéo + thanh tab dưới */
-@media (max-width:767px){
+/* dưới 1024px: menu thành ngăn kéo */
+@media (max-width:1023px){
   :root{--gh-side:0px}
-  .gh-burger{display:block}
-  .gh-uname,.gh-title{display:none}
-  .gh-side{transform:translateX(-100%);transition:transform .2s;width:min(280px,82vw);top:0;padding-top:calc(.75rem + env(safe-area-inset-top,0px));z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.4)}
+  .gh-side{transform:translateX(-100%);width:min(290px,84vw);top:0;padding-top:calc(.75rem + env(safe-area-inset-top,0px));z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.4)}
   body.gh-open .gh-side{transform:none}
   body.gh-open .gh-ov{display:block;z-index:1150}
   .gh-tabs{display:flex}
-  body.gh:not(.gh-tool) main.wrap{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+  body.gh:not(.gh-tool) main.wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   body.gh-tool .gh-tabs{display:none}
 }
+@media (max-width:767px){.gh-uname,.gh-title{display:none}.gh-brand span{font-size:15px}}
 /* trang báo cáo: menu ẩn; máy tính tự hiện rồi tự ẩn, máy tính bảng và điện thoại bấm nút ☰ */
-body.gh-tool main.wrap,body.gh-tool{margin-left:0}
-body.gh-tool .gh-burger{display:block}
-body.gh-tool .gh-side{transform:translateX(-100%);transition:transform .2s;width:244px;z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.35)}
+body.gh-tool{--gh-side:0px}
+body.gh-tool .gh-side{transform:translateX(-100%);width:244px;z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.35)}
 body.gh-tool.gh-open .gh-side{transform:none}
-body.gh-tool .gh-edge{position:fixed;left:0;top:var(--gh-top);bottom:0;width:10px;z-index:1190}
-@media (min-width:1024px){body.gh-tool .gh-ov{display:none!important}}
+body.gh-tool .gh-edge{display:block;position:fixed;left:0;top:var(--gh-top);bottom:0;width:10px;z-index:1190}
 @media (max-width:1023px){
   body.gh-tool .gh-edge{display:none}
-  body.gh-tool .gh-side{top:0;width:min(280px,82vw);padding-top:calc(.75rem + env(safe-area-inset-top,0px))}
-  body.gh-tool.gh-open .gh-ov{display:block;z-index:1150}
+  body.gh-tool .gh-side{top:0;width:min(290px,84vw);padding-top:calc(.75rem + env(safe-area-inset-top,0px))}
 }
 /* thanh công cụ của báo cáo là header phụ, màu nền khác header chính */
 body.gh-tool .navbar.sticky-top{background:var(--gh-sub)!important;color:var(--gh-ink);border-bottom:1px solid var(--gh-line)!important;box-shadow:none!important;top:calc(var(--gh-top) + env(safe-area-inset-top,0px))!important}
@@ -102,6 +98,6 @@ body.gh-tool .gh-subcode{font-weight:400;color:var(--gh-muted);overflow:hidden;t
 .gh-gate button.p{background:#1d4f91;color:#fff;border-color:#1d4f91}
 #gh-toast{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));background:#18222d;color:#fff;padding:.65rem 1rem;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3000;max-width:min(420px,90vw);font:14px/1.4 system-ui,sans-serif}
 #gh-toast.show{opacity:1}
-@media (max-width:767px){#gh-toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}body.gh-tool #gh-toast{bottom:calc(1rem + env(safe-area-inset-bottom,0px))}}
+@media (max-width:1023px){#gh-toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}body.gh-tool #gh-toast{bottom:calc(1rem + env(safe-area-inset-bottom,0px))}}
 @media print{.gh-top,.gh-side,.gh-tabs,.gh-ov,#gh-toast{display:none!important}body.gh{padding-top:0}body.gh main.wrap{margin-left:0}}
-@media (prefers-reduced-motion:reduce){.gh-side,#gh-toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.gh-side,#gh-toast,body.gh main.wrap{transition:none}}

@@ -398,7 +398,8 @@ function setParts(list){PARTS=(list||[]).map(p=>({...p,unit_price:+p.unit_price|
 function partsText(){const L=(S.parts||[]).filter(validP).map(p=>`${p.name}${p.code&&!p.custom?` (${p.code})`:''} – ${+p.qty}${p.unit?' '+p.unit:''}`);return L.length?L.join('\n'):(S.noParts?'Không sử dụng vật tư':'')}
 const partsTotal=()=>(S.parts||[]).filter(validP).reduce((a,p)=>a+(+p.qty)*(+p.price||0),0);
 function pinfo(p){if(!p.name)return'';const t=validP(p)?' → <b>'+fmtVND(+p.qty*(+p.price||0))+'</b>':'';
- return p.custom?'Ngoài danh mục: nhập đơn vị và đơn giá nếu biết'+t:esc(p.name)+' · '+esc(p.unit)+' · '+fmtVND(p.price)+t}
+ const im=p.img?`<img src="${esc(p.img)}" referrerpolicy="no-referrer" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:.4rem">`:'';
+ return p.custom?'Ngoài danh mục: nhập đơn vị và đơn giá nếu biết'+t:im+esc(p.name)+' · '+esc(p.unit)+' · '+fmtVND(p.price)+t+(p.code?` · <a href="part.html?code=${encodeURIComponent(p.code)}" target="_blank" rel="noopener">Chi tiết</a>`:'')}
 function plineHTML(p,i){return `<div class="border rounded p-2 mb-2" data-pl="${i}"><div class="d-flex gap-2">
  <input list="partsdl" class="form-control" data-pn value="${esc(p.custom?p.name:(p.code||p.name))}" placeholder="Gõ mã hoặc tên linh kiện" autocomplete="off">
  <input type="number" min="0" step="any" inputmode="decimal" class="form-control" style="max-width:92px" data-pq value="${p.qty===''?'':+p.qty}" placeholder="SL">
@@ -434,7 +435,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.matches&&t.matches('[data-noparts]')){S.noParts=t.checked;syncMats();return}
  const row=t.closest&&t.closest('[data-pl]');if(!row||!t.matches('[data-pn]'))return;const p=S.parts[+row.dataset.pl];if(!p)return;
  const v=t.value.trim(),m=PI.get(v.toUpperCase())||PI.get(v.toLowerCase());
- if(m)Object.assign(p,{pid:m.id,code:m.code,name:m.name,unit:m.unit,price:+m.unit_price,custom:false});
+ if(m)Object.assign(p,{pid:m.id,code:m.code,name:m.name,unit:m.unit,price:+m.unit_price,custom:false,img:(m.images&&m.images[0])||''});
  else if(v)Object.assign(p,{pid:null,code:'',name:v,custom:true,unit:p.custom?p.unit:'',price:p.custom?p.price:0});
  else Object.assign(p,{pid:null,code:'',name:'',unit:'',price:0,custom:false});
  renderParts();syncMats()});
@@ -485,7 +486,7 @@ function render(){applyLang();$('sheet').style.fontSize=((S.fs||12)*4/3)+'px';$(
  $('p-name').textContent=tr('staff')+': '+S.name;
  $('codeshow').textContent=code();$('stopshow').textContent=stopTxt('vi')||'(chưa đủ thông tin)';
  $('w-t').style.display=(S.t1&&S.t2&&new Date(S.t2)<new Date(S.t1))?'block':'none';
- $('p-mc').textContent=S.mc;$('p-mcn').textContent=mtxt(S.mc);{const mi=$('mcinfo');if(mi){const m=mInfo(S.mc);mi.textContent=m?'Tên máy: '+m.name+' · Bộ phận: '+m.section:(S.mc.trim()?'Mã này chưa có trong danh sách máy, vẫn lưu theo mã bạn nhập.':'')}}$('p-t1').textContent=fdt(S.t1);$('p-t2').textContent=fdt(S.t2);
+ $('p-mc').textContent=S.mc;$('p-mcn').textContent=mtxt(S.mc);{const mi=$('mcinfo');if(mi){const m=mInfo(S.mc);mi.innerHTML=m?((m.images&&m.images[0]?`<img src="${esc(m.images[0])}" referrerpolicy="no-referrer" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:.4rem">`:'')+'Tên máy: <b>'+esc(m.name)+'</b> · Bộ phận: <b>'+esc(m.section)+'</b> · <a href="machine.html?code='+encodeURIComponent(m.code)+'" target="_blank" rel="noopener">Chi tiết máy</a>'):(S.mc.trim()?'Mã này chưa có trong danh sách máy, vẫn lưu theo mã bạn nhập.':'')}}$('p-t1').textContent=fdt(S.t1);$('p-t2').textContent=fdt(S.t2);
  $('p-stop').textContent=stopTxt();$('p-who').textContent=whoTxt();$('p-mp').textContent=mpTxt();
  for(const k of ['sig','sig2']){const im=$('p-'+k);im.style.display=S[k]?'block':'none';if(S[k])im.src=S[k]}$('p-sn1').textContent=S.name;$('p-sn2').textContent=S.confirmer;sigUI();
  for(const k in TXT)$('p-'+k).textContent=txt(k);
@@ -1035,12 +1036,12 @@ async function loadAssets(){const bad=[];
   const i=await loadI(LOGO);LOGO_R=i.width/i.height;const[w,h]=fitBox(i.width,i.height,130,34),g=$('logoimg');g.style.width=w+'px';g.style.height=h+'px';g.src=LOGO}
  catch(e){LOGO=null;bad.push('logo.png');$('logoimg').src='logo.png'}
   {let rows=null;   // danh mục máy trong cơ sở dữ liệu (gồm cả máy đã ngừng dùng để tra tên); mạng yếu thì dùng bản đã lưu
-   try{const{data,error}=await SB.from('machines').select('code,name,section,active').order('code').limit(5000);if(!error&&data){rows=data;try{ls('machines_v3',JSON.stringify(data))}catch(_){}}}catch(e){}
-   if(!rows){try{rows=JSON.parse(ls('machines_v3')||'null')}catch(e){}}
+   try{const{data,error}=await SB.from('machines').select('code,name,section,active,images').order('code').limit(5000);if(!error&&data){rows=data;try{ls('machines_v4',JSON.stringify(data))}catch(_){}}}catch(e){}
+   if(!rows){try{rows=JSON.parse(ls('machines_v4')||'null')}catch(e){}}
    if(!rows&&CL.getSession())bad.push('danh sách máy');
-   MC=[];MCI=new Map();(rows||[]).forEach(m=>{const c=(m.code||'').trim();if(c&&!MCI.has(c.toUpperCase())){MCI.set(c.toUpperCase(),{code:c,name:(m.name||'').trim(),section:(m.section||'').trim()});if(m.active!==false)MC.push(c)}})}
+   MC=[];MCI=new Map();(rows||[]).forEach(m=>{const c=(m.code||'').trim();if(c&&!MCI.has(c.toUpperCase())){MCI.set(c.toUpperCase(),{code:c,name:(m.name||'').trim(),section:(m.section||'').trim(),images:m.images||[]});if(m.active!==false)MC.push(c)}})}
  if(bad.length)toast('Không tải được: '+bad.join(', ')+'. Hãy mở trang bằng web server (http/https), không mở trực tiếp file.',7000);
- try{const{data,error}=await SB.from('parts').select('id,code,name,unit,unit_price').eq('active',true).order('code');if(error)throw error;setParts(data);try{ls('fjk_parts',JSON.stringify(data))}catch(_){}}
+ try{const{data,error}=await SB.from('parts').select('id,code,name,unit,unit_price,images').eq('active',true).order('code');if(error)throw error;setParts(data);try{ls('fjk_parts',JSON.stringify(data))}catch(_){}}
  catch(e){try{setParts(JSON.parse(ls('fjk_parts')||'[]'))}catch(_){}}
  try{render()}catch(e){}}
 (async()=>{DB=await idb();await CL.init();

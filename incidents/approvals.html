@@ -36,7 +36,7 @@ function render() {
   $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   const rows = ALL.filter(sel[tab]).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   $('#th').innerHTML = `<tr><th>Mã</th><th>Tiêu đề</th><th>Mã máy / tên máy</th><th>Người báo cáo</th><th>${tab === 'pending' ? 'Đã chờ' : 'Gửi lúc'}</th><th></th></tr>`;
-  $('#tb').innerHTML = rows.length ? rows.map(r => `<tr><td><a href="incident-detail.html?id=${r.id}">${esc(r.code)}</a></td><td>${esc(r.title)}${tab === 'rejected' && r.review_note ? `<div class="muted">${esc(r.review_note)}</div>` : ''}</td><td>${esc(r.system_name)}<div class="muted">${esc(mName(r))}</div>${r.resolved_at ? '' : badge('b-warn', 'đang xử lý')}</td>
+  $('#tb').innerHTML = rows.length ? rows.map(r => `<tr><td><a href="incident-detail.html?id=${r.id}">${esc(r.code)}</a></td><td>${esc(r.title)}${tab === 'rejected' && r.review_note ? `<div class="muted">${esc(r.review_note)}</div>` : ''}</td><td>${mLink(r.system_name)}<div class="muted">${esc(mName(r))}</div>${r.resolved_at ? '' : badge('b-warn', 'đang xử lý')}</td>
     <td>${esc(r.reporter_name || r.creator?.full_name || '')}</td><td>${tab === 'pending' ? sla(r.created_at) : fmt(r.created_at)}</td>
     <td>${r.approval === 'pending' ? `<div class="row"><button class="ok" data-a="${r.id}">Duyệt</button><button class="danger" data-r="${r.id}">Từ chối</button></div>` : apprBadge(r.approval)}</td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">${tab === 'pending' ? 'Không có báo cáo nào đang chờ duyệt.' : tab === 'approved' ? 'Chưa có báo cáo nào được duyệt.' : 'Không có báo cáo bị từ chối.'}</td></tr>`;

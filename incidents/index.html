@@ -15,7 +15,7 @@
 <section class="card"><h2>Việc cần làm</h2><div id="todo"><span class="skel" style="width:60%"></span></div></section>
 
 <section class="card"><div class="row">
-  <div><label>Kỳ thống kê</label><div class="seg" id="per"><button type="button" data-d="7">7 ngày</button><button type="button" data-d="30" class="on">30 ngày</button><button type="button" data-d="90">90 ngày</button><button type="button" data-d="365">12 tháng</button></div></div>
+  <div class="full"><label>Kỳ thống kê</label><div class="seg" id="per"><button type="button" data-d="7">7 ngày</button><button type="button" data-d="30" class="on">30 ngày</button><button type="button" data-d="90">90 ngày</button><button type="button" data-d="365">12 tháng</button></div></div>
   <div><label for="fsec">Bộ phận</label><select id="fsec"><option value="">Tất cả</option></select></div>
   <div><label for="fmc">Mã máy</label><input id="fmc" list="mcl" placeholder="Tất cả" autocomplete="off"><datalist id="mcl"></datalist></div></div></section>
 
@@ -73,7 +73,7 @@ function render() {
   const secs = {}; L.forEach(s => secs[sectionOf(s.system)] = (secs[sectionOf(s.system)] || 0) + +s.downtime_h);
   bars($('#bySec'), Object.entries(secs).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10), v => v.toFixed(1) + ' giờ');
   bars($('#byMonth'), (d.by_month || []).slice(-12).map(m => [m.m, m.n]), null);
-  $('#tbM').innerHTML = L.length ? L.map(s => `<tr><td>${esc(s.system)}<div class="muted">${esc(mInfo(s.system)?.name || '')}</div></td><td>${esc(mInfo(s.system)?.section || '')}</td><td>${s.n}</td><td>${(+s.downtime_h).toFixed(1)} giờ</td><td>${hrs(s.mttr_h)}</td><td>${hrs(s.mtbf_h)}</td><td>${vnd(s.cost)}</td></tr>`).join('')
+  $('#tbM').innerHTML = L.length ? L.map(s => `<tr><td>${mLink(s.system)}<div class="muted">${esc(mInfo(s.system)?.name || '')}</div></td><td>${esc(mInfo(s.system)?.section || '')}</td><td>${s.n}</td><td>${(+s.downtime_h).toFixed(1)} giờ</td><td>${hrs(s.mttr_h)}</td><td>${hrs(s.mtbf_h)}</td><td>${vnd(s.cost)}</td></tr>`).join('')
     : '<tr><td colspan="7" class="empty">Chưa có sự cố nào trong kỳ này.</td></tr>';
   // cảnh báo
   const A = [];

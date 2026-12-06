@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="same-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script><script src="shell.js"></script><script src="common.js"></script>
+<title>Chi tiết máy | Quản lý sự cố</title></head>
+<body><div class="shell"><main class="wrap">
+<div class="head"><div><div class="muted"><a href="incidents.html">Danh sách sự cố</a> / Máy</div><h1 id="t">Đang tải...</h1><div class="muted" id="sub"></div></div>
+  <div class="row" id="acts"></div></div>
+<section class="card"><div class="gallery"><div id="gal"></div><div><dl class="dl" id="info" style="grid-template-columns:120px 1fr"></dl><div class="statgrid" id="stats"></div></div></div></section>
+<section class="card"><div class="head" style="margin:0 0 .4rem"><h2 style="margin:0">Sự cố gần đây</h2><a id="all" href="incidents.html">Xem tất cả</a></div>
+  <div class="tablewrap"><table class="rt"><thead><tr><th>Mã báo cáo</th><th>Chủ đề</th><th>Bắt đầu</th><th>Thời gian stop</th><th>Duyệt</th><th>Người lập</th></tr></thead><tbody id="tbI"></tbody></table></div></section>
+<section class="card"><h2>Linh kiện đã dùng cho máy này</h2><div class="muted">Chỉ tính báo cáo đã duyệt.</div>
+  <div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Tên linh kiện</th><th>Số lượng</th><th>Số báo cáo</th><th>Chi phí</th></tr></thead><tbody id="tbP"></tbody></table></div></section>
+</main></div>
+<script>
+const code = (qs('code') || '').trim();
+const vnd = n => Math.round(+n || 0).toLocaleString('vi-VN') + ' đ';
+(async () => {
+  const ctx = await requireAuth({ active: 'list' });
+  if (!code) { location.href = ctx.profile.role === 'admin' ? 'machines.html' : 'incidents.html'; return; }
+  await loadMachines();
+  const m = mInfo(code);
+  const { data: inc, error } = await sb.from('incidents').select('id,code,title,started_at,resolved_at,stop_minutes,approval,reporter_name,machine_name,section,system_name')
+    .ilike('system_name', likeEsc(code)).order('started_at', { ascending: false }).limit(500);
+  if (error) { $('#t').textContent = 'Không tải được dữ liệu'; $('#sub').textContent = error.message; return; }
+  const name = m?.name || (inc[0] && inc[0].machine_name) || '', section = m?.section || (inc[0] && inc[0].section) || '';
+  document.title = code + ' | Quản lý sự cố';
+  $('#t').textContent = code + (name ? ' — ' + name : '');
+  $('#sub').innerHTML = m ? (m.active === false ? badge('b-warn', 'Ngừng dùng') : badge('b-ok', 'Đang dùng')) : badge('b-warn', 'Chưa có trong danh mục máy');
+  gallery($('#gal'), m && m.images, name || code);
+  $('#info').innerHTML = `<dt>Mã máy</dt><dd>${esc(code)}</dd><dt>Tên máy</dt><dd>${esc(name || '—')}</dd><dt>Bộ phận</dt><dd>${esc(section || '—')}</dd><dt>Số ảnh</dt><dd>${m && m.images ? m.images.length : 0}</dd>`;
+  if (ctx.profile.role === 'admin') $('#acts').innerHTML = `<a class="btn" href="machines.html?edit=${encodeURIComponent(code)}">Sửa thông tin và ảnh</a>`;
+  $('#all').href = 'incidents.html?mc=' + encodeURIComponent(code);
+  const ap = inc.filter(r => r.approval === 'approved'), mt = computeMetrics(ap);
+  const down = ap.filter(r => r.resolved_at).reduce((a, r) => a + (r.stop_minutes != null ? r.stop_minutes / 60 : hoursBetween(r.started_at, r.resolved_at)), 0);
+  // linh kiện của các báo cáo đã duyệt
+  const ids = ap.map(r => r.id), lines = [];
+  for (let i = 0; i < ids.length; i += 100) { const { data } = await sb.from('incident_parts').select('part_id,part_code,part_name,unit,qty,line_total,incident_id').in('incident_id', ids.slice(i, i + 100)); lines.push(...(data || [])); }
+  const cost = lines.reduce((a, l) => a + +l.line_total, 0);
+  $('#stats').innerHTML = `<div><b>${inc.length}</b><span>Sự cố${inc.length >= 500 ? ' (500 gần nhất)' : ''}</span></div><div><b>${down.toFixed(1)} giờ</b><span>Dừng máy</span></div>
+    <div><b>${mt.mttr == null ? '—' : fmtDur(mt.mttr)}</b><span>MTTR</span></div><div><b>${mt.mtbf == null ? '—' : fmtDur(mt.mtbf)}</b><span>MTBF</span></div>
+    <div><b>${vnd(cost)}</b><span>Chi phí linh kiện</span></div><div><b>${inc[0] ? fmt(inc[0].started_at) : '—'}</b><span>Sự cố gần nhất</span></div>`;
+  $('#tbI').innerHTML = inc.length ? inc.slice(0, 20).map(r => `<tr class="click" data-id="${r.id}"><td>${esc(r.code)}</td><td>${esc(r.title)}</td><td>${fmt(r.started_at)}</td>
+    <td>${r.stop_minutes != null ? r.stop_minutes + ' phút' : (r.resolved_at ? fmtDur(hoursBetween(r.started_at, r.resolved_at)) : 'Đang xử lý')}</td><td>${apprBadge(r.approval)}</td><td>${esc(r.reporter_name || '')}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">Máy này chưa có báo cáo sự cố.</td></tr>';
+  $$('#tbI tr.click').forEach(tr => tr.onclick = () => location.href = 'incident-detail.html?id=' + tr.dataset.id);
+  const agg = {}; lines.forEach(l => { const k = l.part_id || ('x:' + (l.part_name || '').toLowerCase()); const a = agg[k] = agg[k] || { code: l.part_code, name: l.part_name, unit: l.unit || '', qty: 0, cost: 0, reps: new Set() }; a.qty += +l.qty; a.cost += +l.line_total; a.reps.add(l.incident_id); });
+  const P = Object.values(agg).sort((a, b) => b.cost - a.cost);
+  $('#tbP').innerHTML = P.length ? P.map(a => `<tr><td>${pLink(a.code)}</td><td>${esc(a.name)}</td><td>${(+a.qty).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ${esc(a.unit)}</td><td>${a.reps.size}</td><td>${vnd(a.cost)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Chưa có linh kiện nào được dùng.</td></tr>';
+})();
+</script></body></html>

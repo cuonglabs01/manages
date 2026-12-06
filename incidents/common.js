@@ -146,10 +146,10 @@ async function loadMachines() {
   _machines = { list: [], byCode: new Map(), sections: [] };
   let rows = null;
   try {   // danh mục máy trong cơ sở dữ liệu (chỉ xem được sau khi đăng nhập), gồm cả máy đã ngừng dùng để tra tên cho báo cáo cũ
-    const { data, error } = await sb.from('machines').select('code,name,section,active').order('code').limit(5000);
-    if (!error && data) { rows = data; try { localStorage.setItem('machines_v3', JSON.stringify(data)); } catch (e) {} }
+    const { data, error } = await sb.from('machines').select('code,name,section,active,images').order('code').limit(5000);
+    if (!error && data) { rows = data; try { localStorage.setItem('machines_v4', JSON.stringify(data)); } catch (e) {} }
   } catch (e) {}
-  if (!rows) { try { rows = JSON.parse(localStorage.getItem('machines_v3') || 'null'); } catch (e) {} }   // bản đã lưu khi mạng yếu
+  if (!rows) { try { rows = JSON.parse(localStorage.getItem('machines_v4') || 'null'); } catch (e) {} }   // bản đã lưu khi mạng yếu
   (rows || []).forEach(m => { if (m.code && !_machines.byCode.has(m.code.toUpperCase())) { _machines.byCode.set(m.code.toUpperCase(), m); if (m.active !== false) _machines.list.push(m); } });
   _machines.sections = [...new Set(_machines.list.map(m => m.section).filter(Boolean))].sort();
   return _machines;
@@ -173,3 +173,25 @@ function pwMeter(input, bar) {
   input.addEventListener('input', upd); upd();
 }
 const pwError = p => p.length < PW_MIN ? `Mật khẩu cần ít nhất ${PW_MIN} ký tự.` : (/^\d+$/.test(p) || /^(.)\1+$/.test(p)) ? 'Mật khẩu quá dễ đoán.' : '';
+
+/* Đường dẫn ảnh (https tuyệt đối). Cách nhau bằng | (khuyên dùng), dấu ; hoặc xuống dòng; vẫn nhận dấu phẩy nếu ngay sau là https:// */
+function splitUrls(s) {
+  const raw = String(s || '').split(/\s*[|;\n\r]+\s*|\s*,\s*(?=https?:\/\/)|\s+(?=https?:\/\/)/).map(x => x.trim()).filter(Boolean);
+  const ok = [], bad = [];
+  raw.forEach(u => { if (/^https:\/\/[^\s]+$/i.test(u) && u.length <= 2000) { if (!ok.includes(u)) ok.push(u); } else bad.push(u); });
+  return { ok: ok.slice(0, 10), bad, over: Math.max(0, ok.length - 10) };
+}
+const mLink = c => `<a href="machine.html?code=${encodeURIComponent(c)}" onclick="event.stopPropagation()">${esc(c)}</a>`;
+const pLink = c => c ? `<a href="part.html?code=${encodeURIComponent(c)}" onclick="event.stopPropagation()">${esc(c)}</a>` : '—';
+const thumb = (urls, alt) => `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc((urls && urls[0]) || NOIMG)}" alt="${esc(alt || '')}">`;
+const likeEsc = s => String(s || '').replace(/[\\%_]/g, c => '\\' + c);
+function csvDownload(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+/* Thư viện ảnh có ảnh lớn, ảnh nhỏ và xem toàn màn hình */
+function gallery(el, urls, alt) {
+  const L = urls && urls.length ? urls : [];
+  const first = L[0] || NOIMG;
+  el.innerHTML = `<img class="main" referrerpolicy="no-referrer" src="${esc(first)}" alt="${esc(alt || '')}">` + (L.length > 1 ? `<div class="thumbs">${L.map((u, i) => `<img referrerpolicy="no-referrer" loading="lazy" class="${i ? '' : 'on'}" data-i="${i}" src="${esc(u)}" alt="Ảnh ${i + 1}">`).join('')}</div>` : '');
+  const main = el.querySelector('.main');
+  el.querySelectorAll('.thumbs img').forEach(t => t.onclick = () => { main.src = L[+t.dataset.i]; main.dataset.fb = ''; el.querySelectorAll('.thumbs img').forEach(x => x.classList.toggle('on', x === t)); });
+  main.onclick = () => { let lb = document.querySelector('.lightbox'); if (!lb) { lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = '<img alt="">'; lb.onclick = () => lb.classList.remove('show'); document.body.appendChild(lb); document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('show'); }); } const im = lb.querySelector('img'); im.dataset.fb = ''; im.src = main.src; lb.classList.add('show'); };
+}
