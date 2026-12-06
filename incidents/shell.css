@@ -85,6 +85,13 @@ body.gh-tool .gh-edge{display:block;position:fixed;left:0;top:var(--gh-top);bott
   body.gh-tool .gh-edge{display:none}
   body.gh-tool .gh-side{top:0;width:min(290px,84vw);padding-top:calc(.75rem + env(safe-area-inset-top,0px))}
 }
+/* màn hình từ 1280px: trang báo cáo cũng ghim menu bên trái như các trang khác (bấm ☰ để thu gọn) */
+body.gh-tool{transition:padding-left .2s}
+@media (min-width:1280px){
+  body.gh-tool.gh-docked{padding-left:232px}
+  body.gh-tool.gh-docked .gh-side{transform:none;width:232px;box-shadow:none;top:calc(var(--gh-top) + env(safe-area-inset-top,0px));padding-top:.75rem}
+  body.gh-tool .gh-edge{display:none}
+}
 /* thanh công cụ của báo cáo là header phụ, màu nền khác header chính */
 body.gh-tool .navbar.sticky-top{background:var(--gh-sub)!important;color:var(--gh-ink);border-bottom:1px solid var(--gh-line)!important;box-shadow:none!important;top:calc(var(--gh-top) + env(safe-area-inset-top,0px))!important}
 body.gh-tool .gh-subtitle{display:flex;align-items:center;gap:.5rem;font:600 14px/1.3 "IBM Plex Sans",system-ui,sans-serif;color:var(--gh-ink);white-space:nowrap;min-width:0}

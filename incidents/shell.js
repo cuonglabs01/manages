@@ -59,21 +59,34 @@
     // sự kiện
     const open = v => { document.body.classList.toggle('gh-open', v); $('.gh-burger').setAttribute('aria-expanded', v); };
     let hideT = 0; const wide = () => matchMedia('(min-width:1024px)').matches;
-    const arm = ms => { clearTimeout(hideT); if (tool && wide()) hideT = setTimeout(() => { if (!side.matches(':hover') && !document.querySelector('.gh-menu:not([hidden])')) open(false); }, ms); };
+    const docked = () => matchMedia('(min-width:1280px)').matches;   // màn hình đủ rộng: mọi trang, kể cả trang báo cáo, ghim menu bên trái
     const collapsedKey = 'gh-collapsed';
-    if (!tool && wide()) { try { if (localStorage.getItem(collapsedKey) === '1') document.body.classList.add('gh-collapsed'); } catch (e) {} }
+    const readCollapsed = () => { try { return localStorage.getItem(collapsedKey) === '1'; } catch (e) { return false; } };
+    const arm = ms => { clearTimeout(hideT); if (tool && wide() && !docked()) hideT = setTimeout(() => { if (!side.matches(':hover') && !document.querySelector('.gh-menu:not([hidden])')) open(false); }, ms); };
+    const refit = () => { window.dispatchEvent(new Event('resize')); setTimeout(() => window.dispatchEvent(new Event('resize')), 260); };   // để tờ A4 co giãn theo chỗ còn lại
+    const layout = () => {
+      const b = document.body;
+      if (wide() && (!tool || docked())) open(false);
+      if (!tool) b.classList.toggle('gh-collapsed', wide() && readCollapsed());
+      else b.classList.toggle('gh-docked', docked() && !readCollapsed());
+    };
+    layout();
     $('.gh-burger').onclick = () => {
-      if (!tool && wide()) { const c = !document.body.classList.contains('gh-collapsed'); document.body.classList.toggle('gh-collapsed', c); try { localStorage.setItem(collapsedKey, c ? '1' : ''); } catch (e) {} return; }
+      if (wide() && (!tool || docked())) {   // máy tính: ghim hoặc thu gọn menu (nhớ lựa chọn, dùng chung cho mọi trang)
+        const c = tool ? document.body.classList.contains('gh-docked') : !document.body.classList.contains('gh-collapsed');
+        try { localStorage.setItem(collapsedKey, c ? '1' : ''); } catch (e) {}
+        layout(); refit(); return;
+      }
       const v = !document.body.classList.contains('gh-open'); open(v); if (v) arm(4000);
     };
     $('#gh-more').onclick = () => open(true); ov.onclick = () => open(false);
-    window.addEventListener('resize', () => { if (!tool && wide()) open(false); });
-    if (tool) {   // máy tính: menu hiện khi vào trang rồi tự ẩn; di chuột sát mép trái để hiện lại. Máy tính bảng, điện thoại: bấm ☰
+    window.addEventListener('resize', layout);
+    if (tool) {   // màn hình 1024 đến 1279px: menu hiện khi vào trang rồi tự ẩn, di chuột sát mép trái để hiện lại. Máy tính bảng, điện thoại: bấm ☰
       const edge = document.createElement('div'); edge.className = 'gh-edge'; document.body.appendChild(edge);
-      edge.addEventListener('mouseenter', () => { if (wide()) { open(true); arm(4000); } });
+      edge.addEventListener('mouseenter', () => { if (wide() && !docked()) { open(true); arm(4000); } });
       side.addEventListener('mouseenter', () => clearTimeout(hideT)); side.addEventListener('mouseleave', () => arm(900));
-      document.addEventListener('click', e => { if (wide() && !e.target.closest('.gh-side,.gh-burger')) open(false); });
-      if (wide()) { open(true); arm(3500); }
+      document.addEventListener('click', e => { if (wide() && !docked() && !e.target.closest('.gh-side,.gh-burger')) open(false); });
+      if (wide() && !docked()) { open(true); arm(3500); }
     }
     side.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
     if (o.anon) { const n = () => { $('.gh-net').hidden = navigator.onLine; }; window.addEventListener('online', n); window.addEventListener('offline', n); n(); return; }
