@@ -85,6 +85,7 @@ body.gh-tool .gh-edge{display:block;position:fixed;left:0;top:var(--gh-top);bott
   body.gh-tool .gh-edge{display:none}
   body.gh-tool .gh-side{top:0;width:min(290px,84vw);padding-top:calc(.75rem + env(safe-area-inset-top,0px))}
 }
+body.gh-boot,body.gh-boot .gh-side,body.gh-boot main.wrap{transition:none!important}
 /* màn hình từ 1280px: trang báo cáo cũng ghim menu bên trái như các trang khác (bấm ☰ để thu gọn) */
 body.gh-tool{transition:padding-left .2s}
 @media (min-width:1280px){

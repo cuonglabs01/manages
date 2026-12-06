@@ -28,6 +28,8 @@
   function closeMenus() { document.querySelectorAll('.gh-menu').forEach(m => m.hidden = true); }
   function mount(o) {
     const { client, profile = {}, active = '', tool = false } = o;
+    document.body.classList.add('gh-boot');   // dựng menu ngay, không chạy hiệu ứng trượt
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('gh-boot')));
     const admin = profile.role === 'admin', me = o.user && o.user.id;
     document.body.classList.add('gh'); document.body.classList.toggle('gh-tool', !!tool);
     ['gh-top', 'gh-side', 'gh-tabs', 'gh-ov'].forEach(c => { const e = document.querySelector('.' + c); if (e) e.remove(); });

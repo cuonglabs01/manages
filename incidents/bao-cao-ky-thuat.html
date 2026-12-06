@@ -30,6 +30,13 @@ window.CL=(()=>{
   requireLogin(){if(this.getSession())return true;location.href='signin.html?next='+encodeURIComponent('bao-cao-ky-thuat.html'+location.search);return false},
   async logout(){await SB.auth.signOut();location.reload()}
  }})();
+/* Header và menu hiện ngay khi tải trang (dùng thông tin đã lưu lần trước), giống các trang khác; khi có dữ liệu thật sẽ cập nhật lại */
+document.addEventListener('DOMContentLoaded',()=>{
+ if(!window.GH||document.querySelector('.gh-top'))return;
+ let c=null;try{c=JSON.parse(localStorage.getItem('navp')||'null')}catch(e){}
+ const ses=CL.getSession();
+ GH.mount({client:null,user:null,profile:c?{full_name:c.n,role:c.r}:{full_name:ses?CL.userName():''},tool:true,active:'new',title:'',anon:!ses});
+});
 </script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
 <link rel="stylesheet" href="shell.css">
@@ -1047,6 +1054,7 @@ async function loadAssets(){const bad=[];
 (async()=>{DB=await idb();await CL.init();
  {const st=CL.status(),ses=CL.getSession();
   if(ses&&(st==='pending'||st==='disabled')){document.documentElement.className='';GH.gate(st,SB);return}
+  try{const pf=CL.profile();if(pf)localStorage.setItem('navp',JSON.stringify({n:pf.full_name||pf.email||'',r:pf.role}))}catch(e){}
   GH.mount({client:SB,user:ses?{id:CL.uid()}:null,profile:CL.profile()||{full_name:CL.userName()},tool:true,active:'new',title:'',anon:!ses})}
  const qv=QS.get('view'),qe=QS.get('edit');
  if(qv){if(!CL.requireLogin())return;VIEW=true;          // chế độ xem: dựng lại đúng như file HTML tải về
