@@ -68,7 +68,7 @@ body.gh main.wrap{margin-left:var(--gh-side);width:auto;min-width:0;transition:m
 /* dưới 1024px: menu thành ngăn kéo */
 @media (max-width:1023px){
   :root{--gh-side:0px}
-  .gh-side{transform:translateX(-100%);width:min(290px,84vw);top:0;padding-top:calc(.75rem + env(safe-area-inset-top,0px));z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.4)}
+  .gh-side{transform:translateX(-100%);width:min(290px,84vw);top:0;padding-top:calc(.75rem + env(safe-area-inset-top,0px));z-index:1200}
   body.gh-open .gh-side{transform:none}
   body.gh-open .gh-ov{display:block;z-index:1150}
   .gh-tabs{display:flex}
@@ -78,7 +78,7 @@ body.gh main.wrap{margin-left:var(--gh-side);width:auto;min-width:0;transition:m
 @media (max-width:767px){.gh-uname,.gh-title{display:none}.gh-brand span{font-size:15px}}
 /* trang báo cáo: menu ẩn; máy tính tự hiện rồi tự ẩn, máy tính bảng và điện thoại bấm nút ☰ */
 body.gh-tool{--gh-side:0px}
-body.gh-tool .gh-side{transform:translateX(-100%);width:244px;z-index:1200;box-shadow:0 0 30px rgba(0,0,0,.35)}
+body.gh-tool .gh-side{transform:translateX(-100%);width:244px;z-index:1200}
 body.gh-tool.gh-open .gh-side{transform:none}
 body.gh-tool .gh-edge{display:block;position:fixed;left:0;top:var(--gh-top);bottom:0;width:10px;z-index:1190}
 @media (max-width:1023px){
@@ -86,11 +86,21 @@ body.gh-tool .gh-edge{display:block;position:fixed;left:0;top:var(--gh-top);bott
   body.gh-tool .gh-side{top:0;width:min(290px,84vw);padding-top:calc(.75rem + env(safe-area-inset-top,0px))}
 }
 body.gh-boot,body.gh-boot .gh-side,body.gh-boot main.wrap{transition:none!important}
+/* menu đang đóng thì ẩn hẳn (không đổ bóng ra mép màn hình, không nhận phím Tab); đang mở thì có bóng */
+body.gh-open .gh-side{box-shadow:0 0 30px rgba(0,0,0,.4)}
+@media (max-width:1023px){
+  .gh-side{visibility:hidden;transition:transform .2s,visibility 0s .2s}
+  body.gh-open .gh-side{visibility:visible;transition:transform .2s}
+}
+@media (min-width:1024px){
+  body.gh-collapsed:not(.gh-tool) .gh-side,body.gh-tool:not(.gh-docked) .gh-side{visibility:hidden;transition:transform .2s,visibility 0s .2s}
+  body.gh-tool.gh-open .gh-side{visibility:visible;transition:transform .2s}
+}
 /* màn hình từ 1280px: trang báo cáo cũng ghim menu bên trái như các trang khác (bấm ☰ để thu gọn) */
 body.gh-tool{transition:padding-left .2s}
 @media (min-width:1280px){
   body.gh-tool.gh-docked{padding-left:232px}
-  body.gh-tool.gh-docked .gh-side{transform:none;width:232px;box-shadow:none;top:calc(var(--gh-top) + env(safe-area-inset-top,0px));padding-top:.75rem}
+  body.gh-tool.gh-docked .gh-side{transform:none;visibility:visible;width:232px;box-shadow:none;top:calc(var(--gh-top) + env(safe-area-inset-top,0px));padding-top:.75rem}
   body.gh-tool .gh-edge{display:none}
 }
 /* thanh công cụ của báo cáo là header phụ, màu nền khác header chính */

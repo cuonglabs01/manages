@@ -63,7 +63,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* Bảng trên điện thoại: tự gắn nhãn cột cho từng ô để hiển thị dạng thẻ */
 (function () {
-  const label = t => { const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute('colspan') && h[i] && td.getAttribute('data-label') !== h[i]) td.setAttribute('data-label', h[i]); })); };
+  const label = t => {
+    const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => {
+      if (td.hasAttribute('colspan')) return;
+      if (h[i] && td.getAttribute('data-label') !== h[i]) td.setAttribute('data-label', h[i]);
+      const f = td.firstElementChild;
+      if (td.childNodes.length && !(td.childNodes.length === 1 && f && f.classList.contains('v'))) { const v = document.createElement('div'); v.className = 'v'; while (td.firstChild) v.appendChild(td.firstChild); td.appendChild(v); }
+    }));
+  };
   const run = () => document.querySelectorAll('table.rt').forEach(label);
   document.addEventListener('DOMContentLoaded', () => { run(); new MutationObserver(run).observe(document.body, { childList: true, subtree: true }); });
 })();

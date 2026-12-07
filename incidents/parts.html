@@ -14,13 +14,13 @@
   <div class="row"><button id="tabS" class="primary" type="button">Thống kê sử dụng</button><button id="tabC" type="button">Danh mục linh kiện</button></div></div>
 
 <div id="paneS">
-<section class="card"><div class="row">
+<section class="card"><div class="row pair">
   <div><label for="from">Từ ngày</label><input type="date" id="from"></div>
   <div><label for="to">Đến ngày</label><input type="date" id="to"></div>
   <div><label for="fsec">Bộ phận</label><select id="fsec"><option value="">Tất cả</option></select></div>
   <div><label for="fmc">Mã máy</label><select id="fmc"><option value="">Tất cả</option></select></div>
-  <div><label><input type="checkbox" id="onlyAp" checked style="width:auto"> Chỉ báo cáo đã duyệt</label></div>
-  <button id="export" type="button">Xuất Excel</button></div></section>
+  <div class="full"><label><input type="checkbox" id="onlyAp" checked style="width:auto"> Chỉ báo cáo đã duyệt</label></div>
+  <button id="export" class="full" type="button">Xuất Excel</button></div></section>
 <div class="kpis" id="kpis"></div>
 <div class="grid2">
   <section class="card"><h2>Chi phí theo tháng</h2><div id="byMonth"></div></section>
@@ -32,13 +32,13 @@
 </div>
 
 <div id="paneC" hidden>
-<section class="card"><div class="row">
-  <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" placeholder="Mã, tên, nhóm"></div>
-  <button id="add" class="primary" type="button">Thêm linh kiện</button>
-  <div><label for="csv">Nhập từ CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
-  <div><label><input type="checkbox" id="deact"> Ngừng dùng các linh kiện không có trong file</label></div>
-  <button id="tplC" type="button">Tải file CSV mẫu</button><button id="exportC" type="button">Xuất danh mục</button></div>
-  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: code, name, unit, unit_price, category và (không bắt buộc) images (có thể dùng tiêu đề tiếng Việt: mã, tên, đơn vị, đơn giá, nhóm, ảnh). Ở cột images, nhiều ảnh cách nhau bằng dấu | (ví dụ https://a.com/1.jpg | https://a.com/2.jpg), mỗi link phải là https:// đầy đủ. Mã đã có sẽ được cập nhật. Linh kiện không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng". Báo cáo cũ đã lưu sẵn tên, đơn vị và đơn giá của từng linh kiện nên không bị ảnh hưởng khi bạn đổi giá, ngừng dùng hay xóa linh kiện.</div></section>
+<section class="card"><div class="row pair">
+  <div class="full" style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã, tên, nhóm"></div>
+  <button id="add" class="primary full" type="button">Thêm linh kiện</button>
+  <button id="tplC" type="button">Tải file CSV mẫu</button><button id="exportC" type="button">Xuất danh mục</button>
+  <div class="full"><label for="csv">Nhập từ CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
+  <div class="full"><label><input type="checkbox" id="deact"> Ngừng dùng các linh kiện không có trong file</label></div></div>
+  <details class="help"><summary>Hướng dẫn định dạng file CSV</summary><div class="muted">CSV cần hàng tiêu đề: code, name, unit, unit_price, category và (không bắt buộc) images (có thể dùng tiêu đề tiếng Việt: mã, tên, đơn vị, đơn giá, nhóm, ảnh). Ở cột images, nhiều ảnh cách nhau bằng dấu | (ví dụ https://a.com/1.jpg | https://a.com/2.jpg), mỗi link phải là https:// đầy đủ. Mã đã có sẽ được cập nhật. Linh kiện không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng". Báo cáo cũ đã lưu sẵn tên, đơn vị và đơn giá của từng linh kiện nên không bị ảnh hưởng khi bạn đổi giá, ngừng dùng hay xóa linh kiện.</div></details></section>
 <section class="card" id="pform" hidden><h2 id="pformT">Thêm linh kiện</h2>
   <div class="form-grid">
     <div><label for="pcode">Mã linh kiện *</label><input id="pcode" maxlength="60"></div>

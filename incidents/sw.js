@@ -1,5 +1,5 @@
 /* Service worker: mở nhanh và chạy được khi mạng yếu. Không lưu dữ liệu từ Supabase (luôn lấy mới, có quyền theo người dùng). */
-const V = 'sc-v7';
+const V = 'sc-v8';
 const SHELL = ['index.html', 'incidents.html', 'approvals.html', 'profile.html', 'parts.html', 'machines.html', 'machine.html', 'part.html', 'users.html', 'forgot.html', 'reset.html', 'activity.html', 'bao-cao-ky-thuat.html', 'signin.html',
   'app.css', 'shell.css', 'shell.js', 'common.js', 'config.js', 'manifest.webmanifest', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });

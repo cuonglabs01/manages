@@ -11,8 +11,8 @@
 <body><div class="shell"><main class="wrap">
 <div class="head"><div><h1>Danh sách sự cố</h1><div class="muted" id="count">Đang tải...</div></div>
   <div class="row"><button id="export" type="button">Xuất Excel</button><a class="btn primary" href="bao-cao-ky-thuat.html">＋ Báo cáo sự cố</a></div></div>
-<section class="card"><div class="row">
-  <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã báo cáo, chủ đề, mã máy, tên máy, người lập" autocomplete="off"></div>
+<section class="card"><div class="row pair">
+  <div class="full" style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã báo cáo, chủ đề, mã máy, tên máy, người lập" autocomplete="off"></div>
   <div><label for="appr">Duyệt</label><select id="appr"><option value="">Tất cả</option><option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt</option><option value="rejected">Bị từ chối</option></select></div>
   <div><label for="state">Tình trạng</label><select id="state"><option value="">Tất cả</option><option value="open">Đang xử lý</option><option value="done">Đã hoàn thành</option></select></div>
   <div><label for="sect">Bộ phận</label><select id="sect"><option value="">Tất cả</option></select></div>
@@ -22,7 +22,7 @@
   <div><label><input type="checkbox" id="mine"> Chỉ của tôi</label></div>
   <button id="reset" type="button">Đặt lại</button>
 </div></section>
-<section class="card"><div class="tablewrap"><table class="rt"><thead><tr><th>Mã</th><th>Chủ đề</th><th>Mã máy / tên máy</th><th>Bắt đầu</th><th>Thời gian stop</th><th>Tình trạng</th><th>Duyệt</th><th>Người lập</th></tr></thead><tbody id="tb"></tbody></table></div>
+<section class="card"><div class="tablewrap"><table class="rt rt-inc"><thead><tr><th>Mã</th><th>Chủ đề</th><th>Mã máy / tên máy</th><th>Bắt đầu</th><th>Thời gian stop</th><th>Tình trạng</th><th>Duyệt</th><th>Người lập</th></tr></thead><tbody id="tb"></tbody></table></div>
 <div class="pager"><button id="prev" type="button">Trước</button><span id="pg"></span><button id="next" type="button">Sau</button></div></section>
 </main></div>
 <script>

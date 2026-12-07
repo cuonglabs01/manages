@@ -12,12 +12,12 @@
 <body><div class="shell"><main class="wrap">
 <div class="head"><div><h1>Danh mục máy</h1><div class="muted" id="cnt">Mã máy, tên máy và bộ phận dùng để chọn trong báo cáo. Chỉ xem được sau khi đăng nhập.</div></div>
   <div class="row"><button id="add" class="primary" type="button">Thêm máy</button><button id="tpl" type="button">Tải file CSV mẫu</button><button id="exp" type="button">Xuất Excel</button></div></div>
-<section class="card"><div class="row">
-  <div style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã, tên, bộ phận"></div>
-  <div><label for="fs">Bộ phận</label><select id="fs"><option value="">Tất cả</option></select></div>
-  <div><label for="csv">Nhập từ file CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
-  <div><label><input type="checkbox" id="deact"> Ngừng dùng các máy không có trong file</label></div></div>
-  <div class="muted" style="margin-top:.4rem">CSV cần hàng tiêu đề: Machine code, Machine name, Section và (không bắt buộc) Images. Ở cột Images, nhiều ảnh cách nhau bằng dấu | (ví dụ https://a.com/1.jpg | https://a.com/2.jpg), mỗi link phải là https:// đầy đủ. Mã đã có sẽ được cập nhật tên và bộ phận. Máy không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng" (máy ngừng dùng không hiện trong danh sách chọn nhưng báo cáo cũ vẫn hiện đúng tên). Báo cáo cũ không bị mất hay thay đổi mã máy.</div></section>
+<section class="card"><div class="row pair">
+  <div class="full" style="flex:2;min-width:220px"><label for="q">Tìm kiếm</label><input id="q" type="search" placeholder="Mã, tên, bộ phận"></div>
+  <div class="full"><label for="fs">Bộ phận</label><select id="fs"><option value="">Tất cả</option></select></div>
+  <div class="full"><label for="csv">Nhập từ file CSV</label><input type="file" id="csv" accept=".csv,text/csv"></div>
+  <div class="full"><label><input type="checkbox" id="deact"> Ngừng dùng các máy không có trong file</label></div></div>
+  <details class="help"><summary>Hướng dẫn định dạng file CSV</summary><div class="muted">CSV cần hàng tiêu đề: Machine code, Machine name, Section và (không bắt buộc) Images. Ở cột Images, nhiều ảnh cách nhau bằng dấu | (ví dụ https://a.com/1.jpg | https://a.com/2.jpg), mỗi link phải là https:// đầy đủ. Mã đã có sẽ được cập nhật tên và bộ phận. Máy không có trong file được giữ nguyên, trừ khi bạn chọn "Ngừng dùng" (máy ngừng dùng không hiện trong danh sách chọn nhưng báo cáo cũ vẫn hiện đúng tên). Báo cáo cũ không bị mất hay thay đổi mã máy.</div></details></section>
 <section class="card" id="pform" hidden><h2 id="pt">Thêm máy</h2>
   <div class="form-grid"><div><label for="c1">Mã máy *</label><input id="c1" maxlength="60"></div><div><label for="c2">Tên máy *</label><input id="c2" maxlength="200"></div>
   <div><label for="c3">Bộ phận</label><input id="c3" list="sl" maxlength="60"><datalist id="sl"></datalist></div><div><label><input type="checkbox" id="c4" checked> Đang sử dụng</label></div>

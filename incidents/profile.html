@@ -23,7 +23,7 @@
   <div><label for="psize">Số dòng mỗi trang</label><select id="psize"><option>10</option><option>20</option><option>50</option><option>100</option></select></div>
   <div class="full"><button class="primary">Lưu cài đặt</button></div></form></section>
 </div>
-<section class="card" style="margin-top:1rem"><h2>Đổi mật khẩu</h2><form id="pw" class="row"><div><label for="np">Mật khẩu mới (tối thiểu 10 ký tự)</label><input id="np" type="password" autocomplete="new-password"><div class="pw-meter"><i id="pwm"></i></div></div><button class="primary">Đổi mật khẩu</button></form><div class="error" id="perr" role="alert"></div></section>
+<section class="card" style="margin-top:1rem"><h2>Đổi mật khẩu</h2><form id="pw" class="row stack"><div><label for="np">Mật khẩu mới (tối thiểu 10 ký tự)</label><input id="np" type="password" autocomplete="new-password"><div class="pw-meter"><i id="pwm"></i></div></div><button class="primary">Đổi mật khẩu</button></form><div class="error" id="perr" role="alert"></div></section>
 <section class="card"><h2>Xác thực 2 lớp (khuyên dùng cho quản trị viên)</h2><div id="mfa"><span class="skel" style="width:50%"></span></div></section>
 <section class="card"><h2>Gợi ý cho bạn</h2><div id="tips"></div></section>
 <section class="card"><div class="head" style="margin:0 0 .5rem"><h2 style="margin:0">Lịch sử đã nhập</h2><a href="incidents.html">Mở danh sách để lọc và xuất Excel</a></div>
@@ -45,7 +45,7 @@ async function mfaRender() {
     for (const f of (data.all || []).filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
     const e = await sb.auth.mfa.enroll({ factorType: 'totp' }); if (e.error) return toast(e.error.message);
     el.innerHTML = `<p>Quét mã QR bằng ứng dụng xác thực, rồi nhập mã 6 số:</p><img src="${e.data.totp.qr_code}" alt="Mã QR xác thực 2 lớp" width="180" height="180" style="background:#fff;padding:6px;border-radius:8px"><p class="muted">Hoặc nhập khóa thủ công: <code>${esc(e.data.totp.secret)}</code></p>
-      <div class="row"><div><label for="mcode">Mã 6 số</label><input id="mcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><button class="primary" id="mver" type="button">Xác nhận</button></div><div class="error" id="merr" role="alert"></div>`;
+      <div class="row stack"><div><label for="mcode">Mã 6 số</label><input id="mcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><button class="primary" id="mver" type="button">Xác nhận</button></div><div class="error" id="merr" role="alert"></div>`;
     $('#mver').onclick = async () => {
       const ch = await sb.auth.mfa.challenge({ factorId: e.data.id }); if (ch.error) { $('#merr').textContent = ch.error.message; return; }
       const v = await sb.auth.mfa.verify({ factorId: e.data.id, challengeId: ch.data.id, code: $('#mcode').value.trim() });
