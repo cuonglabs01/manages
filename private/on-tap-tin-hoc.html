@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,7 +21,7 @@
       --danger-bg: rgba(239, 68, 68, 0.14);
       --warning: #f59e0b;
       --warning-bg: rgba(245, 158, 11, 0.14);
-      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      --shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.4);
     }
 
     [data-theme="light"] {
@@ -40,7 +40,7 @@
       --danger-bg: rgba(239, 68, 68, 0.1);
       --warning: #d97706;
       --warning-bg: rgba(245, 158, 11, 0.12);
-      --shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08);
+      --shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.08);
     }
 
     * {
@@ -53,44 +53,38 @@
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background-color: var(--bg-body);
       color: var(--text-main);
-      line-height: 1.6;
-      transition: background-color 0.25s, color 0.25s;
-      padding-bottom: 85px;
+      line-height: 1.55;
+      transition: background-color 0.2s, color 0.2s;
+      padding: 14px 14px 28px;
     }
 
-    /* Header */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background-color: var(--bg-card);
-      border-bottom: 1px solid var(--border-color);
-      padding: 14px 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .header-inner {
-      max-width: 960px;
+    .container {
+      max-width: 980px;
       margin: 0 auto;
+    }
+
+    /* Compact Toolbar (replaces bulky header & footer) */
+    .toolbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      box-shadow: var(--shadow);
     }
 
-    .brand h1 {
-      font-size: 1.25rem;
+    .toolbar-title {
+      font-size: 1.05rem;
       font-weight: 700;
       color: var(--primary);
     }
 
-    .brand p {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    .header-actions {
+    .toolbar-meta {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -100,9 +94,9 @@
     .progress-pill {
       background: var(--bg-input);
       border: 1px solid var(--border-color);
-      padding: 6px 12px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
     }
 
@@ -110,27 +104,23 @@
       background: var(--success-bg);
       color: var(--success);
       border: 1px solid var(--success);
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: opacity 0.25s;
     }
 
     .btn {
       cursor: pointer;
       border: none;
-      border-radius: 8px;
-      padding: 9px 16px;
-      font-size: 0.92rem;
+      border-radius: 7px;
+      padding: 7px 13px;
+      font-size: 0.86rem;
       font-weight: 600;
-      transition: all 0.2s;
+      transition: all 0.15s;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .btn-outline {
@@ -152,42 +142,35 @@
       background: var(--primary-hover);
     }
 
-    /* Main Container */
-    .container {
-      max-width: 960px;
-      margin: 24px auto;
-      padding: 0 16px;
-    }
-
-    /* Student Info */
+    /* Compact Student Info */
     .student-box {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 24px;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
       box-shadow: var(--shadow);
     }
 
     .form-group label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .form-group input {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
       border: 1px solid var(--border-color);
       background: var(--bg-input);
       color: var(--text-main);
-      font-size: 0.95rem;
+      font-size: 0.9rem;
     }
 
     .form-group input:focus {
@@ -195,20 +178,21 @@
       border-color: transparent;
     }
 
-    /* Tabs / Filter */
+    /* Tabs */
     .nav-tabs {
       display: flex;
-      gap: 8px;
-      margin-bottom: 20px;
+      gap: 6px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
     }
 
     .tab-btn {
-      padding: 8px 16px;
-      border-radius: 8px;
+      padding: 6px 13px;
+      border-radius: 7px;
       border: 1px solid var(--border-color);
       background: var(--bg-card);
       color: var(--text-muted);
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -221,50 +205,50 @@
 
     /* Section Header */
     .section-title {
-      font-size: 1.15rem;
+      font-size: 1.02rem;
       font-weight: 700;
-      margin: 26px 0 14px;
-      padding-left: 12px;
+      margin: 18px 0 10px;
+      padding-left: 10px;
       border-left: 4px solid var(--primary);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     /* Question Cards */
     .q-card {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 11px;
       box-shadow: var(--shadow);
       transition: border-color 0.2s;
     }
 
     .q-card.correct {
       border-color: var(--success);
-      background: linear-gradient(to right, var(--success-bg), var(--bg-card) 30%);
+      background: linear-gradient(to right, var(--success-bg), var(--bg-card) 28%);
     }
 
     .q-card.wrong {
       border-color: var(--danger);
-      background: linear-gradient(to right, var(--danger-bg), var(--bg-card) 30%);
+      background: linear-gradient(to right, var(--danger-bg), var(--bg-card) 28%);
     }
 
     .q-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 8px;
     }
 
     .q-title {
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.96rem;
     }
 
     .q-num {
@@ -273,9 +257,9 @@
     }
 
     .q-status {
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
-      padding: 3px 10px;
+      padding: 2px 8px;
       border-radius: 999px;
       white-space: nowrap;
       display: none;
@@ -295,17 +279,16 @@
       border: 1px solid var(--danger);
     }
 
-    /* Essay Textarea */
     textarea.essay-input {
       width: 100%;
-      min-height: 85px;
-      padding: 12px;
-      border-radius: 8px;
+      min-height: 68px;
+      padding: 9px 11px;
+      border-radius: 7px;
       border: 1px solid var(--border-color);
       background: var(--bg-input);
       color: var(--text-main);
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       resize: vertical;
     }
 
@@ -315,12 +298,12 @@
 
     .sample-answer {
       display: none;
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 8px;
+      margin-top: 9px;
+      padding: 9px 12px;
+      border-radius: 7px;
       background: var(--warning-bg);
       border-left: 4px solid var(--warning);
-      font-size: 0.92rem;
+      font-size: 0.88rem;
     }
 
     .sample-answer.show {
@@ -328,57 +311,55 @@
     }
 
     .self-grade-bar {
-      margin-top: 10px;
+      margin-top: 7px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
     }
 
     .self-grade-bar label {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
       font-weight: 600;
       color: var(--success);
     }
 
-    /* Visual Illustrations inside Questions */
     .q-visual {
-      margin: 12px 0 16px;
-      padding: 12px;
+      margin: 8px 0 11px;
+      padding: 8px 10px;
       background: #ffffff;
       color: #0f172a;
-      border-radius: 10px;
+      border-radius: 8px;
       border: 1px solid var(--border-color);
       display: flex;
       justify-content: center;
       align-items: center;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 12px;
     }
 
-    /* Multiple Choice Options */
     .options-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
     }
 
     .option-label {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 11px 14px;
-      border-radius: 8px;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 7px;
       border: 1px solid var(--border-color);
       background: var(--bg-input);
       cursor: pointer;
       transition: all 0.15s;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
     }
 
     .option-label:hover {
@@ -388,8 +369,8 @@
 
     .option-label input[type="radio"] {
       accent-color: var(--primary);
-      width: 17px;
-      height: 17px;
+      width: 15px;
+      height: 15px;
       cursor: pointer;
     }
 
@@ -406,12 +387,12 @@
 
     .explanation-box {
       display: none;
-      margin-top: 12px;
-      padding: 10px 14px;
-      border-radius: 8px;
+      margin-top: 9px;
+      padding: 8px 12px;
+      border-radius: 7px;
       background: var(--bg-input);
       border-left: 3px solid var(--primary);
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       color: var(--text-muted);
     }
 
@@ -419,73 +400,55 @@
       display: block;
     }
 
-    /* Result Summary Panel */
     #resultPanel {
       display: none;
       background: var(--bg-card);
       border: 2px solid var(--primary);
-      border-radius: 14px;
-      padding: 24px;
-      margin-bottom: 24px;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
       box-shadow: var(--shadow);
     }
 
     #resultPanel.show {
       display: block;
-      animation: fadeIn 0.3s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-8px); }
-      to { opacity: 1; transform: translateY(0); }
     }
 
     .score-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-      margin-top: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
     }
 
     .score-box {
       background: var(--bg-input);
       border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 14px;
+      border-radius: 8px;
+      padding: 10px;
       text-align: center;
     }
 
     .score-box .val {
-      font-size: 1.6rem;
+      font-size: 1.35rem;
       font-weight: 800;
       color: var(--primary);
     }
 
     .score-box .lbl {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
-    /* Footer Action Bar */
-    .bottom-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--bg-card);
-      border-top: 1px solid var(--border-color);
-      padding: 12px 20px;
-      z-index: 99;
-    }
-
-    .bottom-inner {
-      max-width: 960px;
-      margin: 0 auto;
+    .inline-actions {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
     }
 
     .hidden {
@@ -496,31 +459,21 @@
       .options-grid {
         grid-template-columns: 1fr;
       }
-      .header-inner {
-        flex-direction: column;
-        align-items: flex-start;
-      }
     }
   </style>
 </head>
 <body>
-
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <h1>📘 ĐỀ ÔN TẬP MÔN TIN HỌC</h1>
-        <p>Phần I: Tự luận (6 câu) • Phần II: Trắc nghiệm (30 câu)</p>
-      </div>
-      <div class="header-actions">
+  <main class="container">
+    <div class="toolbar">
+      <div class="toolbar-title">📘 ĐỀ ÔN TẬP TIN HỌC (6 Tự luận • 30 Trắc nghiệm)</div>
+      <div class="toolbar-meta">
         <span class="save-badge" id="saveStatusBadge">💾 Đã tự động lưu</span>
         <span class="progress-pill" id="progressText">Đã làm: 0 / 36</span>
-        <button class="btn btn-outline" id="themeToggle" title="Đổi giao diện Sáng/Tối">🌓 Giao diện</button>
+        <button class="btn btn-outline" id="themeToggle" type="button" title="Đổi giao diện Sáng/Tối">🌓</button>
+        <button class="btn btn-primary" id="submitBtnTop" type="button">✅ Nộp bài</button>
       </div>
     </div>
-  </header>
 
-  <main class="container">
-    <!-- Thông tin học sinh -->
     <div class="student-box">
       <div class="form-group">
         <label for="studentName">Họ và tên học sinh:</label>
@@ -532,10 +485,9 @@
       </div>
     </div>
 
-    <!-- Bảng kết quả sau khi nộp bài -->
     <section id="resultPanel">
-      <h2 style="font-size: 1.25rem; margin-bottom: 6px;">🎉 KẾT QUẢ BÀI LÀM CỦA <span id="resName" style="color: var(--primary);">HỌC SINH</span></h2>
-      <p id="resFeedback" style="color: var(--text-muted); font-size: 0.95rem;"></p>
+      <h2 style="font-size: 1.1rem; margin-bottom: 4px;">🎉 KẾT QUẢ BÀI LÀM CỦA <span id="resName" style="color: var(--primary);">HỌC SINH</span></h2>
+      <p id="resFeedback" style="color: var(--text-muted); font-size: 0.9rem;"></p>
       <div class="score-grid">
         <div class="score-box">
           <div class="val" id="mcCorrectCount">0 / 30</div>
@@ -556,43 +508,35 @@
       </div>
     </section>
 
-    <!-- Bộ lọc hiển thị -->
     <div class="nav-tabs">
       <button class="tab-btn active" data-filter="all">Tất cả (36 câu)</button>
       <button class="tab-btn" data-filter="essay">I. Tự luận (6 câu)</button>
       <button class="tab-btn" data-filter="mc">II. Trắc nghiệm (30 câu)</button>
     </div>
 
-    <!-- PHẦN I: TỰ LUẬN -->
     <div id="essaySection">
       <div class="section-title">
         <span>I. PHẦN TỰ LUẬN (6 CÂU)</span>
-        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Nhập câu trả lời và bấm Nộp bài để đối chiếu đáp án mẫu</span>
+        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Nhập câu trả lời và bấm Nộp bài để đối chiếu đáp án mẫu</span>
       </div>
       <div id="essayContainer"></div>
     </div>
 
-    <!-- PHẦN II: TRẮC NGHIỆM -->
     <div id="mcSection">
       <div class="section-title">
         <span>II. PHẦN TRẮC NGHIỆM (30 CÂU)</span>
-        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Chọn 1 đáp án đúng nhất</span>
+        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Chọn 1 đáp án đúng nhất</span>
       </div>
       <div id="mcContainer"></div>
     </div>
+
+    <div class="inline-actions">
+      <button class="btn btn-outline" id="resetBtn" type="button">🔄 Làm lại từ đầu</button>
+      <button class="btn btn-primary" id="submitBtn" type="button">✅ Nộp bài & Chấm điểm</button>
+    </div>
   </main>
 
-  <div class="bottom-bar">
-    <div class="bottom-inner">
-      <button class="btn btn-outline" id="resetBtn">🔄 Làm lại từ đầu</button>
-      <button class="btn btn-primary" id="submitBtn">✅ Nộp bài & Chấm điểm</button>
-    </div>
-  </div>
-
   <script>
-    // ==========================================
-    // 1. DỮ LIỆU ĐỀ ÔN TẬP MÔN TIN HỌC
-    // ==========================================
     const STORAGE_KEY = "on_tap_tin_hoc_lop3_state_v1";
 
     const essayQuestions = [
@@ -1118,9 +1062,6 @@
       }
     ];
 
-    // ==========================================
-    // 2. KHỞI TẠO GIAO DIỆN & RENDER CÂU HỎI
-    // ==========================================
     const essayContainer = document.getElementById("essayContainer");
     const mcContainer = document.getElementById("mcContainer");
     const progressText = document.getElementById("progressText");
@@ -1177,14 +1118,10 @@
       `).join("");
     }
 
-    // ==========================================
-    // 3. LƯU TRỮ & KHÔI PHỤC TỰ ĐỘNG (LOCALSTORAGE)
-    // ==========================================
     let saveToastTimer = null;
 
     function flashSaveBadge(msg) {
       saveStatusBadge.textContent = msg;
-      saveStatusBadge.style.opacity = "1";
       clearTimeout(saveToastTimer);
       saveToastTimer = setTimeout(() => {
         saveStatusBadge.textContent = "💾 Đã tự động lưu";
@@ -1233,12 +1170,8 @@
         const state = JSON.parse(raw);
         if (!state) return;
 
-        if (state.studentName) {
-          document.getElementById("studentName").value = state.studentName;
-        }
-        if (state.studentClass) {
-          document.getElementById("studentClass").value = state.studentClass;
-        }
+        if (state.studentName) document.getElementById("studentName").value = state.studentName;
+        if (state.studentClass) document.getElementById("studentClass").value = state.studentClass;
 
         if (state.essays) {
           essayQuestions.forEach(q => {
@@ -1278,9 +1211,7 @@
             (state.studentClass && state.studentClass.trim() !== "") ||
             Object.values(state.essays || {}).some(v => v.trim() !== "") ||
             Object.keys(state.mcs || {}).length > 0;
-          if (hasAnyAnswer) {
-            flashSaveBadge("♻️ Đã khôi phục bài đang làm");
-          }
+          if (hasAnyAnswer) flashSaveBadge("♻️ Đã khôi phục bài đang làm");
         }
       } catch (e) {
         console.warn("Lỗi khôi phục dữ liệu:", e);
@@ -1290,25 +1221,18 @@
     function handleDataChange() {
       updateProgress();
       saveState();
-      if (isSubmitted) {
-        applyGradingUI(false);
-      }
+      if (isSubmitted) applyGradingUI(false);
     }
 
-    // ==========================================
-    // 4. TIẾN ĐỘ & CHẤM ĐIỂM
-    // ==========================================
     function updateProgress() {
       let essayDone = 0;
       essayQuestions.forEach(q => {
-        const val = document.getElementById(`essay-input-${q.id}`).value.trim();
-        if (val.length > 0) essayDone++;
+        if (document.getElementById(`essay-input-${q.id}`).value.trim().length > 0) essayDone++;
       });
 
       let mcDone = 0;
       mcQuestions.forEach(q => {
-        const checked = document.querySelector(`input[name="mc-${q.id}"]:checked`);
-        if (checked) mcDone++;
+        if (document.querySelector(`input[name="mc-${q.id}"]:checked`)) mcDone++;
       });
 
       progressText.textContent = `Đã làm: ${essayDone + mcDone} / 36`;
@@ -1337,12 +1261,10 @@
 
         card.classList.remove("correct", "wrong");
         q.options.forEach((_, idx) => {
-          const optLbl = document.getElementById(`mc-opt-${q.id}-${idx}`);
-          optLbl.classList.remove("opt-correct", "opt-wrong");
+          document.getElementById(`mc-opt-${q.id}-${idx}`).classList.remove("opt-correct", "opt-wrong");
         });
 
-        const correctOptLbl = document.getElementById(`mc-opt-${q.id}-${q.answer}`);
-        correctOptLbl.classList.add("opt-correct");
+        document.getElementById(`mc-opt-${q.id}-${q.answer}`).classList.add("opt-correct");
 
         if (selected && Number(selected.value) === q.answer) {
           correctCount++;
@@ -1374,17 +1296,13 @@
 
       const resultPanel = document.getElementById("resultPanel");
       resultPanel.classList.add("show");
-      if (scrollToResult) {
-        resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      if (scrollToResult) resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function gradeExam() {
       let unanswered = [];
       mcQuestions.forEach(q => {
-        if (!document.querySelector(`input[name="mc-${q.id}"]:checked`)) {
-          unanswered.push(q.id);
-        }
+        if (!document.querySelector(`input[name="mc-${q.id}"]:checked`)) unanswered.push(q.id);
       });
 
       if (unanswered.length > 0 && !isSubmitted) {
@@ -1411,22 +1329,16 @@
       document.getElementById("totalScore").textContent = `${finalScore.toFixed(2)} đ`;
 
       const fb = document.getElementById("resFeedback");
-      if (finalScore >= 9) {
-        fb.textContent = "🌟 Xuất sắc! Em nắm rất vững kiến thức Tin học.";
-      } else if (finalScore >= 7) {
-        fb.textContent = "👍 Làm tốt lắm! Em hãy xem lại các câu tô đỏ để đạt điểm tối đa nhé.";
-      } else if (finalScore >= 5) {
-        fb.textContent = "💪 Đạt yêu cầu! Em cần ôn kỹ hơn phần giải thích bên dưới từng câu nhé.";
-      } else {
-        fb.textContent = "📖 Em hãy đọc kỹ phần đáp án gợi ý và giải thích rồi làm lại một lần nữa nhé!";
-      }
+      if (finalScore >= 9) fb.textContent = "🌟 Xuất sắc! Em nắm rất vững kiến thức Tin học.";
+      else if (finalScore >= 7) fb.textContent = "👍 Làm tốt lắm! Em hãy xem lại các câu tô đỏ để đạt điểm tối đa nhé.";
+      else if (finalScore >= 5) fb.textContent = "💪 Đạt yêu cầu! Em cần ôn kỹ hơn phần giải thích bên dưới từng câu nhé.";
+      else fb.textContent = "📖 Em hãy đọc kỹ phần đáp án gợi ý và giải thích rồi làm lại một lần nữa nhé!";
     }
 
     function resetExam() {
       if (!confirm("Em có chắc chắn muốn xóa toàn bộ bài làm đã lưu để làm lại từ đầu không?")) return;
       isSubmitted = false;
       currentMcScore10 = 0;
-
       localStorage.removeItem(STORAGE_KEY);
 
       document.getElementById("studentName").value = "";
@@ -1441,8 +1353,7 @@
       });
 
       mcQuestions.forEach(q => {
-        const card = document.getElementById(`mc-card-${q.id}`);
-        card.classList.remove("correct", "wrong");
+        document.getElementById(`mc-card-${q.id}`).classList.remove("correct", "wrong");
         document.getElementById(`mc-exp-${q.id}`).classList.remove("show");
         document.querySelectorAll(`input[name="mc-${q.id}"]`).forEach(r => r.checked = false);
         q.options.forEach((_, idx) => {
@@ -1456,9 +1367,6 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // ==========================================
-    // 5. BỘ LỌC TAB & DARK/LIGHT MODE
-    // ==========================================
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -1470,7 +1378,7 @@
     });
 
     const themeToggle = document.getElementById("themeToggle");
-    const savedTheme = localStorage.getItem("tin-hoc-theme") || "dark";
+    const savedTheme = localStorage.getItem("tin-hoc-theme") || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
 
     themeToggle.addEventListener("click", () => {
@@ -1482,10 +1390,41 @@
 
     document.getElementById("studentName").addEventListener("input", saveState);
     document.getElementById("studentClass").addEventListener("input", saveState);
-    document.getElementById("submitBtn").addEventListener("click", gradeExam);
+    const SUBMIT_REQUIRED_CLICKS = 5;
+    const SUBMIT_WINDOW_MS = 1000;
+    let submitClickTimestamps = [];
+    let submitHintTimer = null;
+
+    function attachGuardedSubmit(btnId) {
+      const btn = document.getElementById(btnId);
+      const originalLabel = btn.textContent.trim();
+      btn.title = "Nhấn liên tục 5 lần trong vòng 1 giây để nộp bài";
+
+      btn.addEventListener("click", () => {
+        const now = Date.now();
+        submitClickTimestamps = submitClickTimestamps.filter(t => now - t < SUBMIT_WINDOW_MS);
+        submitClickTimestamps.push(now);
+
+        const count = submitClickTimestamps.length;
+        if (count >= SUBMIT_REQUIRED_CLICKS) {
+          submitClickTimestamps = [];
+          btn.textContent = originalLabel;
+          gradeExam();
+        } else {
+          btn.textContent = `✅ Nộp (${count}/${SUBMIT_REQUIRED_CLICKS} < 1s)`;
+          clearTimeout(submitHintTimer);
+          submitHintTimer = setTimeout(() => {
+            submitClickTimestamps = [];
+            btn.textContent = originalLabel;
+          }, SUBMIT_WINDOW_MS);
+        }
+      });
+    }
+
+    attachGuardedSubmit("submitBtnTop");
+    attachGuardedSubmit("submitBtn");
     document.getElementById("resetBtn").addEventListener("click", resetExam);
 
-    // Khởi chạy và tự động khôi phục khi tải xong trang
     renderEssay();
     renderMC();
     updateProgress();
