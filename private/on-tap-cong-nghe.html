@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đề Ôn Tập Môn Công Nghệ Học Kì I - Tự Luận & Điền Khuyết</title>
+  <style>
+    :root {
+      --bg-body: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #263349;
+      --bg-input: #0f172a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    [data-theme="light"] {
+      --bg-body: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --bg-input: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --danger: #dc2626;
+      --danger-bg: rgba(239, 68, 68, 0.1);
+      --warning: #d97706;
+      --warning-bg: rgba(245, 158, 11, 0.12);
+      --shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      line-height: 1.65;
+      transition: background-color 0.25s, color 0.25s;
+      padding-bottom: 85px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 14px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .progress-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .save-badge {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.25s;
+    }
+
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    /* Student Info */
+    .student-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .form-group input:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+
+    /* Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Section Header */
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 26px 0 14px;
+      padding-left: 12px;
+      border-left: 4px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Question Cards */
+    .q-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s;
+    }
+
+    .q-card.correct {
+      border-color: var(--success);
+      background: linear-gradient(to right, var(--success-bg), var(--bg-card) 30%);
+    }
+
+    .q-card.wrong {
+      border-color: var(--danger);
+      background: linear-gradient(to right, var(--danger-bg), var(--bg-card) 30%);
+    }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .q-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+
+    .q-num {
+      color: var(--primary);
+      margin-right: 4px;
+    }
+
+    .q-status {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .q-card.correct .q-status {
+      display: inline-block;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+
+    .q-card.wrong .q-status {
+      display: inline-block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    /* Essay Textarea */
+    textarea.essay-input {
+      width: 100%;
+      min-height: 90px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+
+    textarea.essay-input:focus {
+      outline: 2px solid var(--primary);
+    }
+
+    .sample-answer {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--warning-bg);
+      border-left: 4px solid var(--warning);
+      font-size: 0.94rem;
+    }
+
+    .sample-answer.show {
+      display: block;
+    }
+
+    .self-grade-bar {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+    }
+
+    .self-grade-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    /* Fill-in-the-blank styling */
+    .word-bank {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 14px;
+      padding: 10px 14px;
+      background: var(--bg-input);
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+
+    .word-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .fill-paragraph {
+      font-size: 1rem;
+      line-height: 2.2;
+      background: var(--bg-input);
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .blank-select {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--primary);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 0 4px;
+      transition: all 0.2s;
+    }
+
+    .blank-select.blank-correct {
+      border-color: var(--success) !important;
+      background: var(--success-bg) !important;
+      color: var(--success) !important;
+    }
+
+    .blank-select.blank-wrong {
+      border-color: var(--danger) !important;
+      background: var(--danger-bg) !important;
+      color: var(--danger) !important;
+    }
+
+    .explanation-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border-left: 3px solid var(--primary);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .explanation-box.show {
+      display: block;
+    }
+
+    /* Result Summary Panel */
+    #resultPanel {
+      display: none;
+      background: var(--bg-card);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    #resultPanel.show {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .score-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .score-box .val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .score-box .lbl {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Footer Action Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      padding: 12px 20px;
+      z-index: 99;
+    }
+
+    .bottom-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>⚙️ ĐỀ ÔN TẬP MÔN CÔNG NGHỆ (HỌC KÌ I)</h1>
+        <p>Phần I: Tự luận (Câu 1 – 10) • Phần II: Điền từ thích hợp (Câu 11 – 12)</p>
+      </div>
+      <div class="header-actions">
+        <span class="save-badge" id="saveStatusBadge">💾 Đã tự động lưu</span>
+        <span class="progress-pill" id="progressText">Đã làm: 0 / 12</span>
+        <button class="btn btn-outline" id="themeToggle" title="Đổi giao diện Sáng/Tối">🌓 Giao diện</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Thông tin học sinh -->
+    <div class="student-box">
+      <div class="form-group">
+        <label for="studentName">Họ và tên học sinh:</label>
+        <input type="text" id="studentName" placeholder="Nhập họ và tên của em..." />
+      </div>
+      <div class="form-group">
+        <label for="studentClass">Lớp:</label>
+        <input type="text" id="studentClass" placeholder="Ví dụ: 3A" />
+      </div>
+    </div>
+
+    <!-- Bảng kết quả sau khi nộp bài -->
+    <section id="resultPanel">
+      <h2 style="font-size: 1.25rem; margin-bottom: 6px;">🎉 KẾT QUẢ BÀI LÀM CỦA <span id="resName" style="color: var(--primary);">HỌC SINH</span></h2>
+      <p id="resFeedback" style="color: var(--text-muted); font-size: 0.95rem;"></p>
+      <div class="score-grid">
+        <div class="score-box">
+          <div class="val" id="fillCorrectCount" style="color: var(--success);">0 / 4</div>
+          <div class="lbl">Số chỗ trống điền đúng (Câu 11–12)</div>
+        </div>
+        <div class="score-box">
+          <div class="val" id="essayPassedCount" style="color: var(--warning);">0 / 10</div>
+          <div class="lbl">Câu tự luận đạt (Tự đối chiếu)</div>
+        </div>
+        <div class="score-box">
+          <div class="val" id="totalScore">0.0 đ</div>
+          <div class="lbl">Tổng điểm quy đổi (Thang 10)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bộ lọc hiển thị -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-filter="all">Tất cả (12 câu)</button>
+      <button class="tab-btn" data-filter="essay">I. Tự luận (Câu 1 – 10)</button>
+      <button class="tab-btn" data-filter="fill">II. Điền từ vào chỗ chấm (Câu 11 – 12)</button>
+    </div>
+
+    <!-- PHẦN I: TỰ LUẬN (10 CÂU) -->
+    <div id="essaySection">
+      <div class="section-title">
+        <span>I. PHẦN TỰ LUẬN (CÂU 1 – CÂU 10)</span>
+        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Nhập câu trả lời và bấm Nộp bài để xem đáp án chuẩn</span>
+      </div>
+      <div id="essayContainer"></div>
+    </div>
+
+    <!-- PHẦN II: ĐIỀN KHUYẾT (CÂU 11 - 12) -->
+    <div id="fillSection">
+      <div class="section-title">
+        <span>II. PHẦN ĐIỀN TỪ THÍCH HỢP VÀO CHỖ CHẤM (CÂU 11 – CÂU 12)</span>
+        <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Chọn từ thích hợp cho từng ô trống</span>
+      </div>
+      <div id="fillContainer"></div>
+    </div>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button class="btn btn-outline" id="resetBtn">🔄 Làm lại từ đầu</button>
+      <button class="btn btn-primary" id="submitBtn">✅ Nộp bài & Chấm điểm</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. DỮ LIỆU ĐỀ ÔN TẬP CÔNG NGHỆ HỌC KÌ I
+    // ==========================================
+    const STORAGE_KEY = "on_tap_cong_nghe_hk1_state_v1";
+
+    const essayQuestions = [
+      {
+        id: 1,
+        question: "Đối tượng tự nhiên là gì?",
+        sampleAnswer: "Đối tượng tự nhiên không phải do con người làm ra mà có sẵn trong tự nhiên như động vật, thực vật, đất, nước..."
+      },
+      {
+        id: 2,
+        question: "Sản phẩm công nghệ là gì?",
+        sampleAnswer: "Sản phẩm công nghệ là sản phẩm do con người làm ra để phục vụ cuộc sống."
+      },
+      {
+        id: 3,
+        question: "Em hãy cho biết tác dụng của đèn học.",
+        sampleAnswer: "Đèn học cung cấp ánh sáng hỗ trợ việc học tập, giúp bảo vệ mắt."
+      },
+      {
+        id: 4,
+        question: "Em hãy nêu các bộ phận chính của đèn học.",
+        sampleAnswer: "Đèn học thường có các bộ phận chính như bóng đèn, chụp đèn, thân đèn, đế đèn, công tắc và dây nguồn."
+      },
+      {
+        id: 5,
+        question: "Em hãy cho biết tác dụng của máy thu thanh.",
+        sampleAnswer: "Máy thu thanh (còn gọi là ra-đi-ô) dùng để nghe các chương trình phát thanh."
+      },
+      {
+        id: 6,
+        question: "Em sẽ làm gì khi nghe quạt điện phát ra âm thanh bất thường trong lúc hoạt động?",
+        sampleAnswer: "Khi nghe quạt điện phát ra âm thanh bất thường trong lúc hoạt động, em sẽ:<br>- Tắt quạt, không sử dụng nữa.<br>- Nhờ sự giúp đỡ của người lớn."
+      },
+      {
+        id: 7,
+        question: "Chúng ta cần phải làm gì với đồ dùng điện trong gia đình khi ra khỏi nhà?",
+        sampleAnswer: "- Kiểm tra và tắt hết các thiết bị điện.<br>- Đóng cửa để phòng tránh nước mưa bắn vào làm ướt ổ điện."
+      },
+      {
+        id: 8,
+        question: "Hãy kể tên bốn sản phẩm công nghệ mà em biết.",
+        sampleAnswer: "Quạt, đèn, tủ, ti vi, điện thoại, máy lạnh, nồi cơm điện..."
+      },
+      {
+        id: 9,
+        question: "Khi xem ti vi, chúng ta cần ngồi như thế nào để đúng cách và an toàn?",
+        sampleAnswer: "Khi xem ti vi, chúng ta cần ngồi chính diện với màn hình ti vi và giữ khoảng cách an toàn theo khuyến cáo của nhà sản xuất."
+      },
+      {
+        id: 10,
+        question: "Nếu sử dụng sản phẩm công nghệ không đúng cách, có thể xảy ra điều gì?",
+        sampleAnswer: "Nếu sử dụng sản phẩm công nghệ không đúng cách có thể gây hại cho sản phẩm và ảnh hưởng đến sức khỏe, tính mạng của con người."
+      }
+    ];
+
+    const fillQuestions = [
+      {
+        id: 11,
+        instruction: "Điền từ thích hợp trong nhóm “tắt quạt, bật quạt, xoay quạt” vào chỗ chấm.",
+        wordBank: ["tắt quạt", "bật quạt", "xoay quạt"],
+        segments: [
+          "Sử dụng quạt điện theo các bước sau: đặt quạt điện trên bề mặt bằng phẳng, chắc chắn; ",
+          { blankId: "11_1", answer: "bật quạt" },
+          " và chọn tốc độ quay của cánh quạt; điều chỉnh hướng gió; ",
+          { blankId: "11_2", answer: "tắt quạt" },
+          " khi không sử dụng."
+        ],
+        explanation: "Đáp án đúng: (1) <strong>bật quạt</strong> — (2) <strong>tắt quạt</strong>. Trình tự chuẩn: Đặt quạt vững chắc → bật quạt & chọn tốc độ → điều chỉnh hướng gió → tắt quạt khi không dùng."
+      },
+      {
+        id: 12,
+        instruction: "Điền từ thích hợp trong nhóm “máy thu thanh, đài truyền hình, đài phát thanh” vào chỗ chấm.",
+        wordBank: ["máy thu thanh", "đài truyền hình", "đài phát thanh"],
+        segments: [
+          "• ",
+          { blankId: "12_1", answer: "đài phát thanh" },
+          " là nơi sản xuất các chương trình phát thanh và phát tín hiệu truyền thanh qua ăng ten.<br>• ",
+          { blankId: "12_2", answer: "máy thu thanh" },
+          " là thiết bị thu nhận các tín hiệu truyền thanh qua ăng ten và phát ra loa."
+        ],
+        explanation: "Đáp án đúng: (1) <strong>Đài phát thanh</strong> (nơi sản xuất và phát tín hiệu) — (2) <strong>Máy thu thanh</strong> (thiết bị thu nhận tín hiệu và phát ra loa). <em>(Lưu ý: Đài truyền hình phát tín hiệu truyền hình có cả hình ảnh và âm thanh, không phải truyền thanh).</em>"
+      }
+    ];
+
+    // ==========================================
+    // 2. RENDER GIAO DIỆN CÂU HỎI
+    // ==========================================
+    const essayContainer = document.getElementById("essayContainer");
+    const fillContainer = document.getElementById("fillContainer");
+    const progressText = document.getElementById("progressText");
+    const saveStatusBadge = document.getElementById("saveStatusBadge");
+    let isSubmitted = false;
+    let correctBlanksCount = 0;
+    const totalBlanksCount = 4;
+
+    function renderEssay() {
+      essayContainer.innerHTML = essayQuestions.map(q => `
+        <div class="q-card" id="essay-card-${q.id}">
+          <div class="q-header">
+            <div class="q-title"><span class="q-num">Câu ${q.id}:</span> ${q.question}</div>
+            <span class="q-status">Đã hiện đáp án</span>
+          </div>
+          <textarea
+            class="essay-input"
+            id="essay-input-${q.id}"
+            placeholder="Nhập câu trả lời của em vào đây..."
+            oninput="handleDataChange()"
+          ></textarea>
+          <div class="sample-answer" id="essay-sample-${q.id}">
+            <strong>💡 Đáp án mẫu:</strong><br>${q.sampleAnswer}
+            <div class="self-grade-bar">
+              <label>
+                <input type="checkbox" class="essay-self-check" data-id="${q.id}" onchange="recalculateTotal(); saveState();" />
+                ✅ Đánh dấu đạt (Em trả lời đúng ý)
+              </label>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderFill() {
+      fillContainer.innerHTML = fillQuestions.map(q => {
+        const bodyHtml = q.segments.map(seg => {
+          if (typeof seg === "string") return seg;
+          const opts = q.wordBank.map(w => `<option value="${w}">${w}</option>`).join("");
+          return `<select class="blank-select" id="blank-${seg.blankId}" data-answer="${seg.answer}" onchange="handleDataChange()">
+            <option value="">-- chọn từ --</option>
+            ${opts}
+          </select>`;
+        }).join("");
+
+        return `
+          <div class="q-card" id="fill-card-${q.id}">
+            <div class="q-header">
+              <div class="q-title"><span class="q-num">Câu ${q.id}:</span> ${q.instruction}</div>
+              <span class="q-status" id="fill-status-${q.id}"></span>
+            </div>
+            <div class="word-bank">
+              <span style="color: var(--text-muted);">Từ gợi ý:</span>
+              ${q.wordBank.map(w => `<span class="word-chip">${w}</span>`).join("")}
+            </div>
+            <div class="fill-paragraph">${bodyHtml}</div>
+            <div class="explanation-box" id="fill-exp-${q.id}">
+              <strong>Giải thích:</strong> ${q.explanation}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==========================================
+    // 3. LƯU TRỮ & KHÔI PHỤC TỰ ĐỘNG (LOCALSTORAGE)
+    // ==========================================
+    let saveToastTimer = null;
+
+    function flashSaveBadge(msg) {
+      saveStatusBadge.textContent = msg;
+      saveStatusBadge.style.opacity = "1";
+      clearTimeout(saveToastTimer);
+      saveToastTimer = setTimeout(() => {
+        saveStatusBadge.textContent = "💾 Đã tự động lưu";
+      }, 1500);
+    }
+
+    function saveState() {
+      const essays = {};
+      const essayChecks = {};
+      essayQuestions.forEach(q => {
+        essays[q.id] = document.getElementById(`essay-input-${q.id}`).value;
+        const chk = document.querySelector(`.essay-self-check[data-id="${q.id}"]`);
+        essayChecks[q.id] = chk ? chk.checked : false;
+      });
+
+      const blanks = {};
+      fillQuestions.forEach(q => {
+        q.segments.filter(s => typeof s !== "string").forEach(b => {
+          blanks[b.blankId] = document.getElementById(`blank-${b.blankId}`).value;
+        });
+      });
+
+      const state = {
+        studentName: document.getElementById("studentName").value,
+        studentClass: document.getElementById("studentClass").value,
+        essays,
+        essayChecks,
+        blanks,
+        isSubmitted,
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        flashSaveBadge("💾 Đang lưu...");
+      } catch (e) {
+        console.warn("Không thể lưu vào localStorage:", e);
+      }
+    }
+
+    function restoreState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        if (!state) return;
+
+        if (state.studentName) {
+          document.getElementById("studentName").value = state.studentName;
+        }
+        if (state.studentClass) {
+          document.getElementById("studentClass").value = state.studentClass;
+        }
+
+        if (state.essays) {
+          essayQuestions.forEach(q => {
+            if (state.essays[q.id] !== undefined) {
+              document.getElementById(`essay-input-${q.id}`).value = state.essays[q.id];
+            }
+          });
+        }
+
+        if (state.essayChecks) {
+          essayQuestions.forEach(q => {
+            const chk = document.querySelector(`.essay-self-check[data-id="${q.id}"]`);
+            if (chk && state.essayChecks[q.id] !== undefined) {
+              chk.checked = Boolean(state.essayChecks[q.id]);
+              if (state.isSubmitted) chk.dataset.touched = "1";
+            }
+          });
+        }
+
+        if (state.blanks) {
+          fillQuestions.forEach(q => {
+            q.segments.filter(s => typeof s !== "string").forEach(b => {
+              if (state.blanks[b.blankId] !== undefined) {
+                document.getElementById(`blank-${b.blankId}`).value = state.blanks[b.blankId];
+              }
+            });
+          });
+        }
+
+        updateProgress();
+
+        if (state.isSubmitted) {
+          applyGradingUI(false);
+          flashSaveBadge("♻️ Đã khôi phục bài đã nộp");
+        } else {
+          const hasAnyAnswer =
+            (state.studentName && state.studentName.trim() !== "") ||
+            (state.studentClass && state.studentClass.trim() !== "") ||
+            Object.values(state.essays || {}).some(v => v.trim() !== "") ||
+            Object.values(state.blanks || {}).some(v => v !== "");
+          if (hasAnyAnswer) {
+            flashSaveBadge("♻️ Đã khôi phục bài đang làm");
+          }
+        }
+      } catch (e) {
+        console.warn("Lỗi khôi phục dữ liệu:", e);
+      }
+    }
+
+    function handleDataChange() {
+      updateProgress();
+      saveState();
+      if (isSubmitted) {
+        applyGradingUI(false);
+      }
+    }
+
+    // ==========================================
+    // 4. TIẾN ĐỘ & CHẤM ĐIỂM
+    // ==========================================
+    function updateProgress() {
+      let essayDone = 0;
+      essayQuestions.forEach(q => {
+        if (document.getElementById(`essay-input-${q.id}`).value.trim().length > 0) {
+          essayDone++;
+        }
+      });
+
+      let fillDone = 0;
+      fillQuestions.forEach(q => {
+        const blanks = q.segments.filter(s => typeof s !== "string");
+        const allSelected = blanks.every(b => document.getElementById(`blank-${b.blankId}`).value !== "");
+        if (allSelected) fillDone++;
+      });
+
+      progressText.textContent = `Đã làm: ${essayDone + fillDone} / 12`;
+    }
+
+    function applyGradingUI(scrollToResult = true) {
+      isSubmitted = true;
+
+      essayQuestions.forEach(q => {
+        const inputEl = document.getElementById(`essay-input-${q.id}`);
+        const sampleEl = document.getElementById(`essay-sample-${q.id}`);
+        const checkEl = document.querySelector(`.essay-self-check[data-id="${q.id}"]`);
+        sampleEl.classList.add("show");
+        if (inputEl.value.trim().length >= 8 && !checkEl.dataset.touched) {
+          checkEl.checked = true;
+          checkEl.dataset.touched = "1";
+        }
+      });
+
+      correctBlanksCount = 0;
+      fillQuestions.forEach(q => {
+        const card = document.getElementById(`fill-card-${q.id}`);
+        const statusBadge = document.getElementById(`fill-status-${q.id}`);
+        const expBox = document.getElementById(`fill-exp-${q.id}`);
+        const blanks = q.segments.filter(s => typeof s !== "string");
+
+        let qCorrect = 0;
+        blanks.forEach(b => {
+          const sel = document.getElementById(`blank-${b.blankId}`);
+          sel.classList.remove("blank-correct", "blank-wrong");
+          if (sel.value.toLowerCase() === b.answer.toLowerCase()) {
+            qCorrect++;
+            correctBlanksCount++;
+            sel.classList.add("blank-correct");
+          } else {
+            sel.classList.add("blank-wrong");
+          }
+        });
+
+        card.classList.remove("correct", "wrong");
+        if (qCorrect === blanks.length) {
+          card.classList.add("correct");
+          statusBadge.textContent = `✔ Đúng (${qCorrect}/${blanks.length})`;
+        } else {
+          card.classList.add("wrong");
+          statusBadge.textContent = `✘ Đúng ${qCorrect}/${blanks.length}`;
+        }
+
+        expBox.classList.add("show");
+      });
+
+      const nameVal = document.getElementById("studentName").value.trim();
+      const classVal = document.getElementById("studentClass").value.trim();
+      document.getElementById("resName").textContent = nameVal
+        ? `${nameVal}${classVal ? " - Lớp " + classVal : ""}`
+        : "HỌC SINH";
+
+      document.getElementById("fillCorrectCount").textContent = `${correctBlanksCount} / ${totalBlanksCount}`;
+
+      recalculateTotal();
+
+      const resultPanel = document.getElementById("resultPanel");
+      resultPanel.classList.add("show");
+      if (scrollToResult) {
+        resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function gradeExam() {
+      let missingBlanks = false;
+      document.querySelectorAll(".blank-select").forEach(sel => {
+        if (!sel.value) missingBlanks = true;
+      });
+
+      if (missingBlanks && !isSubmitted) {
+        const ok = confirm("Em chưa chọn đủ từ điền vào chỗ chấm ở Câu 11 hoặc Câu 12.\nEm vẫn muốn nộp bài chứ?");
+        if (!ok) return;
+      }
+
+      applyGradingUI(true);
+      saveState();
+    }
+
+    function recalculateTotal() {
+      const checks = document.querySelectorAll(".essay-self-check");
+      let essayPassed = 0;
+      checks.forEach(c => {
+        c.dataset.touched = "1";
+        if (c.checked) essayPassed++;
+      });
+
+      document.getElementById("essayPassedCount").textContent = `${essayPassed} / ${essayQuestions.length}`;
+
+      const finalScore = essayPassed * 0.8 + correctBlanksCount * 0.5;
+      document.getElementById("totalScore").textContent = `${finalScore.toFixed(1)} đ`;
+
+      const fb = document.getElementById("resFeedback");
+      if (finalScore >= 9) {
+        fb.textContent = "🌟 Xuất sắc! Em đã thuộc bài và nắm rất chắc kiến thức môn Công nghệ.";
+      } else if (finalScore >= 7) {
+        fb.textContent = "👍 Làm tốt lắm! Em hãy rà soát lại các ý còn thiếu để đạt điểm 10 nhé.";
+      } else if (finalScore >= 5) {
+        fb.textContent = "💪 Đạt yêu cầu! Em hãy đọc kỹ phần đáp án mẫu bên dưới để ghi nhớ thêm nhé.";
+      } else {
+        fb.textContent = "📖 Em hãy ôn lại các câu trả lời mẫu và làm lại bài một lần nữa nhé!";
+      }
+    }
+
+    function resetExam() {
+      if (!confirm("Em có chắc chắn muốn xóa toàn bộ bài làm đã lưu để làm lại từ đầu không?")) return;
+      isSubmitted = false;
+      correctBlanksCount = 0;
+
+      localStorage.removeItem(STORAGE_KEY);
+
+      document.getElementById("studentName").value = "";
+      document.getElementById("studentClass").value = "";
+
+      essayQuestions.forEach(q => {
+        document.getElementById(`essay-input-${q.id}`).value = "";
+        document.getElementById(`essay-sample-${q.id}`).classList.remove("show");
+        const chk = document.querySelector(`.essay-self-check[data-id="${q.id}"]`);
+        chk.checked = false;
+        delete chk.dataset.touched;
+      });
+
+      fillQuestions.forEach(q => {
+        const card = document.getElementById(`fill-card-${q.id}`);
+        card.classList.remove("correct", "wrong");
+        document.getElementById(`fill-exp-${q.id}`).classList.remove("show");
+        q.segments.filter(s => typeof s !== "string").forEach(b => {
+          const sel = document.getElementById(`blank-${b.blankId}`);
+          sel.value = "";
+          sel.classList.remove("blank-correct", "blank-wrong");
+        });
+      });
+
+      document.getElementById("resultPanel").classList.remove("show");
+      updateProgress();
+      flashSaveBadge("🗑️ Đã xóa dữ liệu lưu");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ==========================================
+    // 5. BỘ LỌC TAB & DARK/LIGHT MODE
+    // ==========================================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const filter = btn.dataset.filter;
+        document.getElementById("essaySection").classList.toggle("hidden", filter === "fill");
+        document.getElementById("fillSection").classList.toggle("hidden", filter === "essay");
+      });
+    });
+
+    const themeToggle = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem("cong-nghe-theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
+    themeToggle.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("cong-nghe-theme", next);
+    });
+
+    document.getElementById("studentName").addEventListener("input", saveState);
+    document.getElementById("studentClass").addEventListener("input", saveState);
+    document.getElementById("submitBtn").addEventListener("click", gradeExam);
+    document.getElementById("resetBtn").addEventListener("click", resetExam);
+
+    // Khởi chạy và tự động khôi phục khi tải xong trang
+    renderEssay();
+    renderFill();
+    updateProgress();
+    restoreState();
+  </script>
+</body>
+</html>
