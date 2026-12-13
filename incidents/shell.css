@@ -112,6 +112,7 @@ body.gh-tool .gh-subcode{font-weight:400;color:var(--gh-muted);overflow:hidden;t
 .gh-gate{min-height:100vh;display:grid;place-items:center;padding:1.5rem;background:#eef1f4;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:#18222d}
 .gh-gate div{background:#fff;border:1px solid #d6dce3;border-radius:10px;padding:1.75rem;max-width:460px;text-align:center}
 .gh-gate h1{font-size:1.3rem;margin:0 0 .6rem}
+.gh-gate .gh-sm{font-size:13px;color:#5d6b79;margin:.4rem 0}
 .gh-gate button{font:inherit;padding:.6rem 1rem;border-radius:8px;border:1px solid #d6dce3;background:#fff;cursor:pointer;margin:.25rem;min-height:44px}
 .gh-gate button.p{background:#1d4f91;color:#fff;border-color:#1d4f91}
 #gh-toast{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));background:#18222d;color:#fff;padding:.65rem 1rem;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3000;max-width:min(420px,90vw);font:14px/1.4 system-ui,sans-serif}

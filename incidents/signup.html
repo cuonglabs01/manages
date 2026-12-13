@@ -36,6 +36,9 @@ $('#f').onsubmit = async e => {
     data: { full_name: name, department: $('#dept').value.trim(), phone: $('#phone').value.trim() },
     emailRedirectTo: new URL('signin.html', location.href).href } });
   if (error) { err.textContent = /registered/i.test(error.message) ? 'Email này đã được đăng ký.' : error.message; $('#btn').disabled=false; return; }
-  $('#f').innerHTML = '<p>Đã tạo tài khoản. Hãy mở email xác nhận (nếu có yêu cầu), rồi <a href="signin.html">đăng nhập</a>. Tài khoản cần được <b>quản trị viên kích hoạt</b> trước khi xem và tạo báo cáo.</p>';
+  if (data.session) { location.href = 'index.html'; return; }
+  const si = await sb.auth.signInWithPassword({ email, password: pw });   // tài khoản mới không cần xác nhận email, đăng nhập luôn để xem trạng thái chờ duyệt
+  if (!si.error) { location.href = 'index.html'; return; }
+  $('#f').innerHTML = '<p><b>Đã tạo tài khoản.</b> Tài khoản đang chờ quản trị viên duyệt và cấp quyền, bạn không cần xác nhận email. Bạn có thể <a href="signin.html">đăng nhập</a> bất cứ lúc nào để xem trạng thái.</p>';
 };
 </script></body></html>

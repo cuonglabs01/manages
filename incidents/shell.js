@@ -139,12 +139,22 @@
     document.body.innerHTML = '';
     const g = document.createElement('div'); g.className = 'gh-gate';
     const dis = status === 'disabled';
-    g.innerHTML = `<div><h1>${dis ? 'Tài khoản đã bị khóa' : 'Tài khoản đang chờ kích hoạt'}</h1>
-      <p>${dis ? 'Hãy liên hệ quản trị viên để được hỗ trợ.' : 'Quản trị viên sẽ kiểm tra và kích hoạt tài khoản của bạn. Sau khi được kích hoạt, bạn tải lại trang để bắt đầu sử dụng.'}</p>
+    g.innerHTML = `<div><h1>${dis ? 'Tài khoản đã bị khóa' : 'Tài khoản đang chờ duyệt'}</h1>
+      <p>${dis ? 'Hãy liên hệ quản trị viên để được hỗ trợ.' : 'Tài khoản của bạn đã được tạo thành công. Quản trị viên sẽ kiểm tra và cấp quyền sử dụng. Bạn không cần làm gì thêm và không cần xác nhận email.'}</p>
+      ${dis ? '' : '<p class="gh-sm">Trang tự kiểm tra mỗi 15 giây và sẽ vào hệ thống ngay khi tài khoản được duyệt.</p>'}
+      <p class="gh-sm" id="g-who"></p>
       ${dis ? '' : '<button class="p" id="g-re" type="button">Kiểm tra lại</button>'}<button id="g-out" type="button">Đăng xuất</button></div>`;
     document.body.appendChild(g); document.body.classList.remove('gh');
     const re = $('#g-re'); if (re) re.onclick = () => location.reload();
     $('#g-out').onclick = async () => { try { localStorage.removeItem('navp'); } catch (e) {} if (client) await client.auth.signOut(); location.href = 'signin.html'; };
+    if (client) {
+      client.auth.getUser().then(({ data }) => { const u = data && data.user; if (u && u.email) $('#g-who').textContent = 'Tài khoản: ' + u.email; });
+      if (!dis) setInterval(async () => {
+        try { const { data: { user } } = await client.auth.getUser(); if (!user) return;
+          const { data } = await client.from('profiles').select('status').eq('id', user.id).maybeSingle();
+          if (data && data.status === 'active') location.reload(); } catch (e) {}
+      }, 15000);
+    }
   }
   // PWA: manifest và service worker (chạy được khi mạng yếu hoặc mất mạng)
   (function pwa() {
