@@ -54,11 +54,13 @@ function pageKey() {
   return { 'index.html': 'index', 'incidents.html': 'list', 'incident-detail.html': 'list', 'approvals.html': 'approvals', 'parts.html': qs('tab') === 'catalog' ? 'partscat' : 'partsuse', 'machines.html': 'machines', 'users.html': 'users', 'profile.html': 'profile', 'activity.html': 'index' }[f] || '';
 }
 
+/* Người đã được kích hoạt từ lần trước: hiện trang ngay. Chưa rõ trạng thái: giữ trang ẩn cho đến khi máy chủ xác nhận (tránh hiện dashboard rồi mới báo chờ duyệt) */
+(function () { let c = null; try { c = JSON.parse(localStorage.getItem('navp') || 'null'); } catch (e) {} if (c && c.s === 'active') document.documentElement.classList.remove('gh-wait'); setTimeout(() => document.documentElement.classList.remove('gh-wait'), 10000); })();
 /* Vẽ header và menu ngay khi trang tải, dùng thông tin đã lưu lần trước, để nội dung không bị giật */
 document.addEventListener('DOMContentLoaded', () => {
   if (!window.GH || !$('.shell')) return;
   let c = null; try { c = JSON.parse(localStorage.getItem('navp') || 'null'); } catch (e) {}
-  if (c) GH.mount({ client: null, profile: { full_name: c.n, role: c.r }, active: pageKey() });
+  if (c && c.s === 'active') GH.mount({ client: null, profile: { full_name: c.n, role: c.r }, active: pageKey() });
 });
 
 /* Bảng trên điện thoại: tự gắn nhãn cột cho từng ô để hiển thị dạng thẻ */
@@ -90,7 +92,7 @@ async function swr(key, fetcher, render) {
 }
 
 async function requireAuth(opts = {}) {
-  if (configBanner()) return never();
+  if (configBanner()) { document.documentElement.classList.remove('gh-wait'); return never(); }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) {
     location.href = 'signin.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search);
@@ -102,7 +104,7 @@ async function requireAuth(opts = {}) {
   applyTheme(profile.settings.theme);
   if (profile.status !== 'active') { GH.gate(profile.status, sb); return never(); }
   if (opts.admin && profile.role !== 'admin') { location.href = 'index.html'; return never(); }
-  try { localStorage.setItem('navp', JSON.stringify({ n: profile.full_name || profile.email || '', r: profile.role })); } catch (e) {}
+  try { localStorage.setItem('navp', JSON.stringify({ n: profile.full_name || profile.email || '', r: profile.role, s: 'active' })); } catch (e) {}
   GH.mount({ client: sb, user: session.user, profile, active: opts.active || pageKey() });
   return { user: session.user, profile };
 }

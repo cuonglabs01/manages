@@ -28,6 +28,7 @@
   function closeMenus() { document.querySelectorAll('.gh-menu').forEach(m => m.hidden = true); }
   function mount(o) {
     const { client, profile = {}, active = '', tool = false } = o;
+    document.documentElement.classList.remove('gh-wait');
     document.body.classList.add('gh-boot');   // dựng menu ngay, không chạy hiệu ứng trượt
     requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('gh-boot')));
     const admin = profile.role === 'admin', me = o.user && o.user.id;
@@ -136,6 +137,7 @@
     clearInterval(state.feedTimer); state.feedTimer = setInterval(() => { if (!document.hidden && navigator.onLine) load(); }, 90000);
   }
   function gate(status, client) {
+    document.documentElement.classList.remove('gh-wait');
     document.body.innerHTML = '';
     const g = document.createElement('div'); g.className = 'gh-gate';
     const dis = status === 'disabled';
