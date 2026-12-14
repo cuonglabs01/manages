@@ -54,12 +54,18 @@ function pageKey() {
   return { 'index.html': 'index', 'incidents.html': 'list', 'incident-detail.html': 'list', 'approvals.html': 'approvals', 'parts.html': qs('tab') === 'catalog' ? 'partscat' : 'partsuse', 'machines.html': 'machines', 'users.html': 'users', 'profile.html': 'profile', 'activity.html': 'index' }[f] || '';
 }
 
-/* Người đã được kích hoạt từ lần trước: hiện trang ngay. Chưa rõ trạng thái: giữ trang ẩn cho đến khi máy chủ xác nhận (tránh hiện dashboard rồi mới báo chờ duyệt) */
-(function () { let c = null; try { c = JSON.parse(localStorage.getItem('navp') || 'null'); } catch (e) {} if (c && c.s === 'active') document.documentElement.classList.remove('gh-wait'); setTimeout(() => document.documentElement.classList.remove('gh-wait'), 10000); })();
+/* Trạng thái tài khoản lần trước được nhớ trong trình duyệt (chỉ dùng khi đúng người đang đăng nhập).
+   Đã kích hoạt: hiện trang ngay. Đang chờ duyệt hoặc bị khóa: hiện thẳng màn hình chờ, không hiện trang nền.
+   Chưa rõ: giữ trang ẩn cho đến khi máy chủ xác nhận. */
+function sessUid() { try { const k = 'sb-' + new URL(CFG.SUPABASE_URL).hostname.split('.')[0] + '-auth-token'; const t = JSON.parse(localStorage.getItem(k) || 'null'); return t && t.user ? t.user.id : null; } catch (e) { return null; } }
+function navCache() { try { const c = JSON.parse(localStorage.getItem('navp') || 'null'); return c && c.u && c.u === sessUid() ? c : null; } catch (e) { return null; } }
+(function () { const c = navCache(); if (c && c.s === 'active') document.documentElement.classList.remove('gh-wait'); setTimeout(() => document.documentElement.classList.remove('gh-wait'), 10000); })();
+
 /* Vẽ header và menu ngay khi trang tải, dùng thông tin đã lưu lần trước, để nội dung không bị giật */
 document.addEventListener('DOMContentLoaded', () => {
   if (!window.GH || !$('.shell')) return;
-  let c = null; try { c = JSON.parse(localStorage.getItem('navp') || 'null'); } catch (e) {}
+  const c = navCache();
+  if (c && c.s && c.s !== 'active') { GH.gate(c.s, sb); return; }
   if (c && c.s === 'active') GH.mount({ client: null, profile: { full_name: c.n, role: c.r }, active: pageKey() });
 });
 
@@ -102,9 +108,9 @@ async function requireAuth(opts = {}) {
   const profile = data || { id: session.user.id, email: session.user.email, role: 'staff', status: 'pending', settings: {} };
   profile.settings = profile.settings || {};
   applyTheme(profile.settings.theme);
+  try { localStorage.setItem('navp', JSON.stringify({ n: profile.full_name || profile.email || '', r: profile.role, s: profile.status, u: session.user.id })); } catch (e) {}
   if (profile.status !== 'active') { GH.gate(profile.status, sb); return never(); }
   if (opts.admin && profile.role !== 'admin') { location.href = 'index.html'; return never(); }
-  try { localStorage.setItem('navp', JSON.stringify({ n: profile.full_name || profile.email || '', r: profile.role, s: 'active' })); } catch (e) {}
   GH.mount({ client: sb, user: session.user, profile, active: opts.active || pageKey() });
   return { user: session.user, profile };
 }

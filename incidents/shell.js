@@ -151,11 +151,12 @@
     $('#g-out').onclick = async () => { try { localStorage.removeItem('navp'); } catch (e) {} if (client) await client.auth.signOut(); location.href = 'signin.html'; };
     if (client) {
       client.auth.getUser().then(({ data }) => { const u = data && data.user; if (u && u.email) $('#g-who').textContent = 'Tài khoản: ' + u.email; });
-      if (!dis) setInterval(async () => {
+      const check = async () => {   // được duyệt thì vào hệ thống ngay
         try { const { data: { user } } = await client.auth.getUser(); if (!user) return;
           const { data } = await client.from('profiles').select('status').eq('id', user.id).maybeSingle();
-          if (data && data.status === 'active') location.reload(); } catch (e) {}
-      }, 15000);
+          if (data && data.status === 'active') { try { const c = JSON.parse(localStorage.getItem('navp') || 'null'); if (c) { c.s = 'active'; localStorage.setItem('navp', JSON.stringify(c)); } } catch (e) {} location.reload(); } } catch (e) {}
+      };
+      setTimeout(check, 1200); setInterval(check, 15000);
     }
   }
   // PWA: manifest và service worker (chạy được khi mạng yếu hoặc mất mạng)
