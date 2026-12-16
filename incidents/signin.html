@@ -27,7 +27,7 @@
 </div></main>
 <script>
 configBanner();
-function go() { const n = qs('next'); location.href = n && /^[A-Za-z0-9_-]+\.html(\?[^#]*)?$/.test(n) ? n : 'index.html'; }
+function go() { const n = qs('next'); if (n === 'portal') { location.href = '../'; return; } location.href = n && /^[A-Za-z0-9_-]+\.html(\?[^#]*)?$/.test(n) ? n : 'index.html'; }
 async function after() {
   const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') { $('#f').hidden = true; $('#mfa').hidden = false; $('#code').focus(); return; }

@@ -104,7 +104,7 @@ async function exportXlsx() {
   const mc = await loadMachines();
   $('#sect').innerHTML += mc.sections.map(s => `<option>${esc(s)}</option>`).join('');
   $('#mcl').innerHTML = mc.list.map(m => `<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('');
-  if (qs('approval')) $('#appr').value = qs('approval'); if (qs('state')) $('#state').value = qs('state'); if (qs('mine')) $('#mine').checked = true; if (qs('mc')) $('#mc').value = qs('mc');
+  if (qs('approval')) $('#appr').value = qs('approval'); if (qs('state')) $('#state').value = qs('state'); if (qs('mine')) $('#mine').checked = true; if (qs('mc')) $('#mc').value = qs('mc'); if (qs('q')) $('#q').value = qs('q');
   ['appr', 'state', 'sect', 'from', 'to', 'mine'].forEach(i => $('#' + i).addEventListener('change', soon));
   ['q', 'mc'].forEach(i => $('#' + i).addEventListener('input', soon));
   $('#reset').onclick = () => { ['q', 'mc', 'appr', 'state', 'sect', 'from', 'to'].forEach(i => $('#' + i).value = ''); $('#mine').checked = false; soon(); };
