@@ -368,6 +368,34 @@
     font-size: 0.92rem;
   }
   .review-item:last-child { border-bottom: none; }
+
+  /* Keep listening answer area height stable to prevent layout jump */
+  #lnAnswerArea {
+    min-height: 360px;
+    margin-top: 16px;
+  }
+  #lnAnswerArea.is-waiting {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #lnOptions {
+    min-height: 236px;
+    align-content: start;
+  }
+  #lnFeedback {
+    min-height: 58px;
+  }
+  #lnFeedback.is-empty {
+    visibility: hidden;
+  }
+  #lnRevealBtn.hidden {
+    display: inline-block !important;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #lnStatusText {
+    min-height: 26px;
+  }
 </style>
 </head>
 <body>
@@ -497,10 +525,10 @@
       </div>
     </div>
 
-    <div id="lnAnswerArea" class="hidden" style="margin-top:16px;">
+    <div id="lnAnswerArea" class="is-waiting">
       <div class="q-text" id="lnPrompt" style="font-size:1rem; margin-bottom:10px;">Chọn đáp án đúng với từ em vừa nghe:</div>
       <div id="lnOptions" class="options"></div>
-      <div id="lnFeedback" class="explain hidden" style="margin-top:12px;"></div>
+      <div id="lnFeedback" class="explain is-empty" style="margin-top:12px;"></div>
     </div>
 
     <div class="toolbar" style="margin-top:18px;">
@@ -1172,7 +1200,7 @@ async function runListenSequence(rate = null) {
   const statusEl = document.getElementById("lnStatusText");
 
   // Always hide answers during the 3-beep & double-read phase
-  document.getElementById("lnAnswerArea").classList.add("hidden");
+  document.getElementById("lnAnswerArea").classList.add("is-waiting");
   document.getElementById("lnRevealBtn").classList.remove("hidden");
 
   for (let i = 1; i <= 3; i++) {
@@ -1224,9 +1252,10 @@ function renderListenStep(autoRun = false) {
     ? "Chuẩn bị nghe..."
     : "Bấm ▶️ Bắt đầu nghe (3 tiếng bíp → đọc 2 lần → hiện đáp án)";
 
-  document.getElementById("lnAnswerArea").classList.add("hidden");
+  document.getElementById("lnAnswerArea").classList.add("is-waiting");
   document.getElementById("lnRevealBtn").classList.remove("hidden");
-  document.getElementById("lnFeedback").classList.add("hidden");
+  document.getElementById("lnFeedback").classList.add("is-empty");
+  document.getElementById("lnFeedback").textContent = "";
   document.getElementById("lnOptions").innerHTML = "";
   document.getElementById("lnNextBtn").textContent = lnIdx === lnList.length - 1 ? "Nghe lại từ đầu ↻" : "Câu nghe tiếp →";
 
@@ -1265,7 +1294,7 @@ function revealListenOptions() {
         b.disabled = true;
         if (lnChoices[idx].en === item.en) b.classList.add("correct");
       });
-      fbEl.classList.remove("hidden", "ok", "bad");
+      fbEl.classList.remove("is-empty", "ok", "bad");
       if (isRight) {
         lnScore++;
         fbEl.classList.add("ok");
@@ -1281,7 +1310,7 @@ function revealListenOptions() {
   });
 
   document.getElementById("lnRevealBtn").classList.add("hidden");
-  document.getElementById("lnAnswerArea").classList.remove("hidden");
+  document.getElementById("lnAnswerArea").classList.remove("is-waiting");
 }
 
 document.getElementById("lnPlayBtn").addEventListener("click", () => runListenSequence(null));
