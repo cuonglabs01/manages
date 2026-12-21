@@ -421,8 +421,10 @@
         <input id="pitchRange" type="range" min="0.8" max="1.25" step="0.05" value="1.0" style="width:68px;accent-color:var(--primary);">
       </label>
       <button class="theme-btn" id="themeToggle" type="button">🌙 Giao diện tối</button>
+      <button class="theme-btn" id="ttsDiagBtn" type="button" title="Kiểm tra giọng đọc">🩺 TTS</button>
     </div>
   </header>
+  <div id="ttsDiagBar" class="hidden" style="margin-bottom:14px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:0.84rem;color:var(--muted);"></div>
 
   <nav class="tabs" role="tablist">
     <button class="tab-btn active" data-tab="vocab" type="button">📚 Học từ vựng &amp; Ngữ pháp</button>
@@ -981,14 +983,158 @@ function applyVoiceSettings(utterance, overrideRate = null) {
   pitchRange.addEventListener("change", saveSpeechPrefs);
 })();
 
-// Speech helper
-function speak(text, rate = null) {
+// iOS Safari TTS priming & safe speech helpers
+window.__activeUtterance = null;
+let speechKeepAliveTimer = null;
+
+function clearSpeechKeepAlive() {
+  if (speechKeepAliveTimer) {
+    clearInterval(speechKeepAliveTimer);
+    speechKeepAliveTimer = null;
+  }
+}
+
+function primeSpeechForIOS() {
   if (!("speechSynthesis" in window)) return;
+  try {
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    populateVoices();
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (voices.length && !window.__ttsPrimed) {
+      const warm = new SpeechSynthesisUtterance(" ");
+      warm.lang = "en-US";
+      warm.volume = 0.01;
+      warm.rate = 1.0;
+      window.__activeUtterance = warm;
+      warm.onend = () => {
+        if (window.__activeUtterance === warm) window.__activeUtterance = null;
+      };
+      warm.onerror = () => {
+        if (window.__activeUtterance === warm) window.__activeUtterance = null;
+      };
+      window.speechSynthesis.speak(warm);
+      window.__ttsPrimed = true;
+    }
+  } catch {}
+}
+
+function buildUtterance(text, rate = null) {
   const clean = text.split("=")[0].split("/")[0].trim();
-  window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(clean);
   applyVoiceSettings(u, rate);
+  const available = (window.speechSynthesis && window.speechSynthesis.getVoices)
+    ? window.speechSynthesis.getVoices()
+    : [];
+  if (u.voice && available.length && !available.some(v => v.voiceURI === u.voice.voiceURI)) {
+    u.voice = null;
+    u.lang = "en-US";
+  }
+  return u;
+}
+
+// Fallback HTML5 Audio player (for iOS Safari when speechSynthesis is blocked/silent)
+let fallbackAudioEl = null;
+
+function playAudioFallbackOnce(text, rate = null) {
+  return new Promise(resolve => {
+    const clean = text.split("=")[0].split("/")[0].trim();
+    if (!clean) { resolve({ ok: false, reason: "empty" }); return; }
+    const effRate = getEffectiveRate(rate);
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(clean)}`;
+    try {
+      if (!fallbackAudioEl) {
+        fallbackAudioEl = new Audio();
+        fallbackAudioEl.playsInline = true;
+      }
+      fallbackAudioEl.pause();
+      fallbackAudioEl.src = url;
+      fallbackAudioEl.playbackRate = Math.max(0.6, Math.min(1.4, effRate));
+      let done = false;
+      const finish = (ok, reason) => {
+        if (done) return;
+        done = true;
+        fallbackAudioEl.onended = null;
+        fallbackAudioEl.onerror = null;
+        clearTimeout(timer);
+        resolve({ ok, reason });
+      };
+      const timer = setTimeout(() => finish(false, "audio-timeout"), 4500);
+      fallbackAudioEl.onended = () => finish(true, "audio-ended");
+      fallbackAudioEl.onerror = () => finish(false, "audio-error");
+      const p = fallbackAudioEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => finish(false, "audio-blocked"));
+      }
+    } catch {
+      resolve({ ok: false, reason: "audio-throw" });
+    }
+  });
+}
+
+function getTTSDiagnostics() {
+  const hasSS = "speechSynthesis" in window;
+  const voices = hasSS ? (window.speechSynthesis.getVoices() || []) : [];
+  const enVoices = voices.filter(v => /^en/i.test(v.lang));
+  const proto = location.protocol;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  return {
+    proto,
+    isIOS,
+    hasSS,
+    voiceCount: voices.length,
+    enVoiceCount: enVoices.length,
+    selectedVoice: voiceSelect.value || "(default)",
+    paused: hasSS ? window.speechSynthesis.paused : false,
+    speaking: hasSS ? window.speechSynthesis.speaking : false
+  };
+}
+
+function renderTTSDiag() {
+  const bar = document.getElementById("ttsDiagBar");
+  const d = getTTSDiagnostics();
+  bar.classList.remove("hidden");
+  bar.innerHTML = `<b>Chẩn đoán TTS:</b> protocol=<code>${d.proto}</code> · iOS=<code>${d.isIOS}</code> · speechSynthesis=<code>${d.hasSS}</code> · voices=<code>${d.voiceCount}</code> (EN: <code>${d.enVoiceCount}</code>) · paused=<code>${d.paused}</code> · speaking=<code>${d.speaking}</code>`;
+}
+
+document.getElementById("ttsDiagBtn").addEventListener("click", () => {
+  primeSpeechForIOS();
+  renderTTSDiag();
+  speak("Hello", null);
+});
+
+// Speech helper
+function speak(text, rate = null) {
+  const d = getTTSDiagnostics();
+  const canUseSS = d.hasSS && d.voiceCount > 0;
+  clearSpeechKeepAlive();
+  try { if (d.hasSS) window.speechSynthesis.cancel(); } catch {}
+  if (!canUseSS) {
+    playAudioFallbackOnce(text, rate);
+    return;
+  }
+  const u = buildUtterance(text, rate);
+  window.__activeUtterance = u;
+  let started = false;
+  u.onstart = () => { started = true; };
+  u.onend = () => {
+    clearSpeechKeepAlive();
+    if (window.__activeUtterance === u) window.__activeUtterance = null;
+  };
+  u.onerror = () => {
+    clearSpeechKeepAlive();
+    if (window.__activeUtterance === u) window.__activeUtterance = null;
+    playAudioFallbackOnce(text, rate);
+  };
+  try {
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+  } catch {}
   window.speechSynthesis.speak(u);
+  setTimeout(() => {
+    if (!started && window.__activeUtterance === u) {
+      playAudioFallbackOnce(text, rate);
+    }
+  }, 900);
 }
 
 // Tabs
@@ -1102,7 +1248,7 @@ document.getElementById("fcNextBtn").addEventListener("click", () => {
   renderFlashcard();
 });
 document.getElementById("fcShuffleBtn").addEventListener("click", () => loadFlashcards(true));
-document.getElementById("fcSpeakBtn").addEventListener("click", () => {
+document.getElementById("fcSpeakBtn").addEventListener("click", () => { primeSpeechForIOS();
   if (fcList[fcIdx]) speak(fcList[fcIdx].en);
 });
 fcUnitFilter.addEventListener("change", () => loadFlashcards(false));
@@ -1154,22 +1300,67 @@ function waitMs(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function speakOnce(text, rate = 0.9) {
+function speakOnce(text, rate = null) {
   return new Promise(resolve => {
     if (!("speechSynthesis" in window)) {
-      setTimeout(resolve, 900);
+      setTimeout(() => resolve({ ok: false, reason: "no-tts" }), 900);
       return;
     }
-    const clean = text.split("=")[0].split("/")[0].trim();
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean);
-    applyVoiceSettings(u, rate);
+    clearSpeechKeepAlive();
+    const u = buildUtterance(text, rate);
+    window.__activeUtterance = u;
+
     let done = false;
-    const finish = () => { if (!done) { done = true; resolve(); } };
-    u.onend = finish;
-    u.onerror = finish;
-    setTimeout(finish, 4000);
-    window.speechSynthesis.speak(u);
+    let started = false;
+    const finish = (ok = true, reason = "") => {
+      if (done) return;
+      done = true;
+      clearSpeechKeepAlive();
+      if (window.__activeUtterance === u) window.__activeUtterance = null;
+      resolve({ ok, reason });
+    };
+
+    u.onstart = () => { started = true; };
+    u.onend = () => finish(true, "ended");
+    u.onerror = (e) => finish(false, (e && e.error) || "error");
+
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    } catch {}
+
+    speechKeepAliveTimer = setInterval(() => {
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      } catch {}
+    }, 300);
+
+    const watchdog = setTimeout(() => {
+      if (!started) {
+        finish(false, "no-start");
+      } else {
+        finish(true, "timeout");
+      }
+    }, 4500);
+
+    const origFinish = finish;
+    const wrappedFinish = (ok, reason) => {
+      clearTimeout(watchdog);
+      origFinish(ok, reason);
+    };
+    u.onend = () => wrappedFinish(true, "ended");
+    u.onerror = (e) => wrappedFinish(false, (e && e.error) || "error");
+
+    const voices = window.speechSynthesis.getVoices ? (window.speechSynthesis.getVoices() || []) : [];
+    if (!voices.length) {
+      playAudioFallbackOnce(text, rate).then(res => wrappedFinish(res.ok, res.reason));
+      return;
+    }
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch {
+      playAudioFallbackOnce(text, rate).then(res => wrappedFinish(res.ok, res.reason));
+    }
   });
 }
 
@@ -1203,6 +1394,9 @@ async function runListenSequence(rate = null) {
   document.getElementById("lnAnswerArea").classList.add("is-waiting");
   document.getElementById("lnRevealBtn").classList.remove("hidden");
 
+  primeSpeechForIOS();
+  try { window.speechSynthesis.cancel(); } catch {}
+
   for (let i = 1; i <= 3; i++) {
     if (myToken !== lnRunToken) return;
     statusEl.textContent = `Chuẩn bị nghe... (${i}/3)`;
@@ -1213,7 +1407,7 @@ async function runListenSequence(rate = null) {
 
   if (myToken !== lnRunToken) return;
   statusEl.textContent = "🔊 Đang đọc lần 1 / 2...";
-  await speakOnce(item.en, rate);
+  const r1 = await speakOnce(item.en, rate);
 
   if (myToken !== lnRunToken) return;
   statusEl.textContent = "⏳ Nghe lại lần 2...";
@@ -1221,11 +1415,15 @@ async function runListenSequence(rate = null) {
 
   if (myToken !== lnRunToken) return;
   statusEl.textContent = "🔊 Đang đọc lần 2 / 2...";
-  await speakOnce(item.en, rate);
+  const r2 = await speakOnce(item.en, rate);
 
   if (myToken !== lnRunToken) return;
   setBeepDots(0);
-  statusEl.textContent = "✅ Đã đọc xong 2 lần — Hãy chọn đáp án bên dưới!";
+  if (!r1.ok && !r2.ok) {
+    statusEl.textContent = "⚠️ Cả TTS và Audio dự phòng đều bị chặn — Bấm 🩺 TTS để xem chẩn đoán hoặc chọn đáp án.";
+  } else {
+    statusEl.textContent = "✅ Đã đọc xong 2 lần — Hãy chọn đáp án bên dưới!";
+  }
   revealListenOptions();
 }
 
@@ -1435,11 +1633,11 @@ function buildVocabPractice() {
   });
 }
 
-document.getElementById("vpSpeakBtn").addEventListener("click", () => {
+document.getElementById("vpSpeakBtn").addEventListener("click", () => { primeSpeechForIOS();
   if (vpCurrent) speak(vpCurrent.en, 0.9);
   else buildVocabPractice();
 });
-document.getElementById("vpSlowBtn").addEventListener("click", () => {
+document.getElementById("vpSlowBtn").addEventListener("click", () => { primeSpeechForIOS();
   if (vpCurrent) speak(vpCurrent.en, 0.65);
 });
 document.getElementById("vpNextBtn").addEventListener("click", buildVocabPractice);
@@ -1457,10 +1655,10 @@ function extractSpeakableFromQuestion(item) {
 }
 
 let currentQuizSpeakText = "";
-document.getElementById("qSpeakBtn").addEventListener("click", () => {
+document.getElementById("qSpeakBtn").addEventListener("click", () => { primeSpeechForIOS();
   if (currentQuizSpeakText) speak(currentQuizSpeakText, 0.9);
 });
-document.getElementById("qSlowBtn").addEventListener("click", () => {
+document.getElementById("qSlowBtn").addEventListener("click", () => { primeSpeechForIOS();
   if (currentQuizSpeakText) speak(currentQuizSpeakText, 0.65);
 });
 
