@@ -393,6 +393,25 @@
       <button class="btn btn-secondary btn-sm" id="toggleGrammarBtn" type="button">Ẩn/Hiện mẫu câu</button>
     </div>
     <div id="grammarContainer"></div>
+    <div id="vocabPracticeBox" class="grammar-box" style="margin-top:16px; border:1.5px solid var(--primary); background:var(--primary-soft);">
+      <div class="toolbar" style="margin-top:0; margin-bottom:10px;">
+        <h3 style="margin:0;">🎧 Luyện nghe &amp; chọn đáp án từ vựng</h3>
+        <div class="btn-group">
+          <select id="vpMode" class="select-count" aria-label="Chế độ luyện từ vựng">
+            <option value="listen-vi">Nghe đọc → Chọn nghĩa tiếng Việt</option>
+            <option value="listen-en">Nghe đọc → Chọn từ tiếng Anh</option>
+            <option value="vi-en">Xem nghĩa Việt → Chọn từ tiếng Anh</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="vpSpeakBtn" type="button">🔊 Đọc từ</button>
+          <button class="btn btn-secondary btn-sm" id="vpSlowBtn" type="button">🐢 Đọc chậm</button>
+          <button class="btn btn-secondary btn-sm" id="vpNextBtn" type="button">Từ khác →</button>
+        </div>
+      </div>
+      <div id="vpPrompt" class="q-text" style="margin-bottom:10px; font-size:1.05rem;">Nhấn "Đọc từ" để bắt đầu luyện chọn đáp án.</div>
+      <div id="vpOptions" class="options"></div>
+      <div id="vpFeedback" class="explain hidden" style="margin-top:12px;"></div>
+    </div>
+
     <h3 style="font-size:1rem; margin:16px 0 10px;">Từ vựng (nhấn 🔊 để nghe phát âm)</h3>
     <div class="vocab-list" id="vocabList"></div>
   </section>
@@ -443,6 +462,11 @@
             <option value="30">Ngẫu nhiên 30 câu</option>
             <option value="50">Ngẫu nhiên 50 câu</option>
           </select>
+          <select id="quizModeSelect" class="select-count" aria-label="Chế độ trắc nghiệm">
+            <option value="mixed">Trắc nghiệm chuẩn + nghe hỗ trợ</option>
+            <option value="listen-vocab">Nghe phát âm → Chọn từ vựng</option>
+            <option value="listen-meaning">Nghe phát âm → Chọn nghĩa</option>
+          </select>
         </div>
         <button class="btn btn-primary" id="startBtn" type="button">Bắt đầu làm bài →</button>
       </div>
@@ -457,7 +481,13 @@
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
       </div>
 
-      <span class="badge" id="qBadge">Unit 1</span>
+      <div class="toolbar" style="margin-top:0; margin-bottom:8px;">
+        <span class="badge" id="qBadge" style="margin-bottom:0;">Unit 1</span>
+        <div class="btn-group" id="qAudioControls">
+          <button class="btn btn-secondary btn-sm" id="qSpeakBtn" type="button">🔊 Nghe câu hỏi / từ</button>
+          <button class="btn btn-secondary btn-sm" id="qSlowBtn" type="button">🐢 Nghe chậm</button>
+        </div>
+      </div>
       <div class="q-text" id="qText"></div>
       <div class="options" id="optionsBox"></div>
       <div class="explain hidden" id="explainBox"></div>
@@ -768,13 +798,16 @@ themeToggle.addEventListener("click", () => {
 });
 
 // Speech helper
-function speak(text) {
+function speak(text, rate = 0.9) {
   if (!("speechSynthesis" in window)) return;
   const clean = text.split("=")[0].split("/")[0].trim();
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = "en-US";
-  u.rate = 0.9;
+  u.rate = rate;
+  const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+  const enVoice = voices.find(v => /en(-|_)(US|GB)/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+  if (enVoice) u.voice = enVoice;
   window.speechSynthesis.speak(u);
 }
 
@@ -933,6 +966,103 @@ let score = 0;
 let wrongItems = [];
 let answered = false;
 
+
+// --- VOCAB PRACTICE MCQ (Pronunciation + Choice) ---
+let vpCurrent = null;
+let vpLocked = false;
+let vpChoices = [];
+
+function getVocabPool() {
+  const f = vocabUnitFilter.value;
+  return f === "all" ? VOCAB : VOCAB.filter(v => v.u === f);
+}
+
+function buildVocabPractice() {
+  const pool = getVocabPool();
+  if (pool.length < 4) return;
+  vpLocked = false;
+  vpCurrent = pool[Math.floor(Math.random() * pool.length)];
+  const distractors = shuffle(VOCAB.filter(v => v.en !== vpCurrent.en)).slice(0, 3);
+  vpChoices = shuffle([vpCurrent, ...distractors]);
+
+  const mode = document.getElementById("vpMode").value;
+  const promptEl = document.getElementById("vpPrompt");
+  const optsEl = document.getElementById("vpOptions");
+  const fbEl = document.getElementById("vpFeedback");
+  fbEl.classList.add("hidden");
+
+  if (mode === "listen-vi") {
+    promptEl.textContent = "Nghe phát âm và chọn nghĩa tiếng Việt đúng:";
+    speak(vpCurrent.en, 0.9);
+  } else if (mode === "listen-en") {
+    promptEl.textContent = "Nghe phát âm và chọn từ/cụm từ tiếng Anh đúng:";
+    speak(vpCurrent.en, 0.9);
+  } else {
+    promptEl.innerHTML = `Nghĩa tiếng Việt: <b>${vpCurrent.vi}</b> — Chọn phương án tiếng Anh đúng (có thể bấm 🔊 nghe thử):`;
+  }
+
+  const letters = ["A", "B", "C", "D"];
+  optsEl.innerHTML = "";
+  vpChoices.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt-btn";
+    const label = mode === "listen-vi"
+      ? opt.vi
+      : `${opt.en}${opt.ipa ? ` <small style="color:var(--muted);font-weight:500;">${opt.ipa}</small>` : ""}`;
+    btn.innerHTML = `<span class="opt-key">${letters[i]}</span><span>${label}</span>`;
+    btn.addEventListener("click", () => {
+      if (vpLocked) return;
+      vpLocked = true;
+      const isRight = opt.en === vpCurrent.en;
+      Array.from(optsEl.querySelectorAll(".opt-btn")).forEach((b, idx) => {
+        b.disabled = true;
+        if (vpChoices[idx].en === vpCurrent.en) b.classList.add("correct");
+      });
+      fbEl.classList.remove("hidden", "ok", "bad");
+      if (isRight) {
+        fbEl.classList.add("ok");
+        fbEl.innerHTML = `<b>Chính xác!</b> <b>${vpCurrent.en}</b> ${vpCurrent.ipa || ""} — ${vpCurrent.vi}`;
+      } else {
+        btn.classList.add("wrong");
+        fbEl.classList.add("bad");
+        fbEl.innerHTML = `<b>Chưa đúng!</b> Đáp án đúng là <b>${vpCurrent.en}</b> ${vpCurrent.ipa || ""} — ${vpCurrent.vi}`;
+      }
+      speak(vpCurrent.en, 0.9);
+    });
+    optsEl.appendChild(btn);
+  });
+}
+
+document.getElementById("vpSpeakBtn").addEventListener("click", () => {
+  if (vpCurrent) speak(vpCurrent.en, 0.9);
+  else buildVocabPractice();
+});
+document.getElementById("vpSlowBtn").addEventListener("click", () => {
+  if (vpCurrent) speak(vpCurrent.en, 0.65);
+});
+document.getElementById("vpNextBtn").addEventListener("click", buildVocabPractice);
+document.getElementById("vpMode").addEventListener("change", buildVocabPractice);
+vocabUnitFilter.addEventListener("change", buildVocabPractice);
+buildVocabPractice();
+
+// --- QUIZ AUDIO SUPPORT & LISTENING MCQ ---
+function extractSpeakableFromQuestion(item) {
+  if (item._audioText) return item._audioText;
+  const quoteMatch = item.q.match(/'([^']+)'/);
+  if (quoteMatch) return quoteMatch[1];
+  const enOpt = item.opts.find(o => /^[A-Za-z0-9'’.,!?\s-]+$/.test(o) && !o.includes("..."));
+  return enOpt || item.opts[item.a];
+}
+
+let currentQuizSpeakText = "";
+document.getElementById("qSpeakBtn").addEventListener("click", () => {
+  if (currentQuizSpeakText) speak(currentQuizSpeakText, 0.9);
+});
+document.getElementById("qSlowBtn").addEventListener("click", () => {
+  if (currentQuizSpeakText) speak(currentQuizSpeakText, 0.65);
+});
+
 function startQuiz(customList) {
   if (customList) {
     quizList = shuffle(customList);
@@ -941,10 +1071,33 @@ function startQuiz(customList) {
       alert("Vui lòng chọn ít nhất 1 chủ đề!");
       return;
     }
-    let pool = shuffle(QUESTIONS.filter(q => selectedUnits.has(q.u)));
+    const qMode = document.getElementById("quizModeSelect").value;
     const lim = document.getElementById("limitSelect").value;
-    if (lim !== "all") pool = pool.slice(0, parseInt(lim, 10));
-    quizList = pool;
+    if (qMode === "listen-vocab" || qMode === "listen-meaning") {
+      const vPool = shuffle(VOCAB.filter(v => selectedUnits.has(v.u)));
+      const sliced = lim === "all" ? vPool : vPool.slice(0, parseInt(lim, 10));
+      quizList = sliced.map(target => {
+        const distractors = shuffle(VOCAB.filter(v => v.en !== target.en)).slice(0, 3);
+        const choices = shuffle([target, ...distractors]);
+        const aIdx = choices.findIndex(c => c.en === target.en);
+        const isMeaning = qMode === "listen-meaning";
+        return {
+          u: target.u,
+          q: isMeaning
+            ? "Nghe phát âm (bấm 🔊) và chọn nghĩa tiếng Việt đúng:"
+            : "Nghe phát âm (bấm 🔊) và chọn từ/cụm từ tiếng Anh đúng:",
+          opts: choices.map(c => isMeaning ? c.vi : `${c.en}${c.ipa ? ` (${c.ipa})` : ""}`),
+          a: aIdx,
+          exp: `${target.en} ${target.ipa || ""} — ${target.vi}.`,
+          _audioText: target.en,
+          _autoSpeak: true
+        };
+      });
+    } else {
+      let pool = shuffle(QUESTIONS.filter(q => selectedUnits.has(q.u)));
+      if (lim !== "all") pool = pool.slice(0, parseInt(lim, 10));
+      quizList = pool;
+    }
   }
   idx = 0;
   score = 0;
@@ -964,6 +1117,8 @@ function renderQuestion() {
   document.getElementById("progressFill").style.width = `${(idx / total) * 100}%`;
   document.getElementById("qBadge").textContent = unitLabel(item.u);
   document.getElementById("qText").textContent = item.q;
+  currentQuizSpeakText = extractSpeakableFromQuestion(item);
+  if (item._autoSpeak) speak(currentQuizSpeakText, 0.9);
 
   const explainBox = document.getElementById("explainBox");
   explainBox.classList.add("hidden");
