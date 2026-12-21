@@ -377,7 +377,23 @@
       <h1>Học Từ Vựng &amp; Trắc Nghiệm Tiếng Anh 3 - HK1</h1>
       <p>Đầy đủ Nhân vật &amp; Unit 1 – Unit 10 (Từ vựng, Ngữ pháp, Flashcard &amp; Trắc nghiệm)</p>
     </div>
-    <button class="theme-btn" id="themeToggle" type="button">🌙 Giao diện tối</button>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <select id="voiceSelect" class="select-count" aria-label="Chọn giọng đọc tiếng Anh" style="max-width:230px;">
+        <option value="">🔊 Giọng đọc mặc định</option>
+      </select>
+      <select id="rateSelect" class="select-count" aria-label="Tốc độ đọc">
+        <option value="0.65">0.65x (Chậm)</option>
+        <option value="0.8">0.8x</option>
+        <option value="0.9" selected>0.9x (Chuẩn)</option>
+        <option value="1.0">1.0x</option>
+        <option value="1.15">1.15x (Nhanh)</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;color:var(--muted);font-weight:600;">
+        Cao độ
+        <input id="pitchRange" type="range" min="0.8" max="1.25" step="0.05" value="1.0" style="width:68px;accent-color:var(--primary);">
+      </label>
+      <button class="theme-btn" id="themeToggle" type="button">🌙 Giao diện tối</button>
+    </div>
   </header>
 
   <nav class="tabs" role="tablist">
@@ -850,17 +866,100 @@ themeToggle.addEventListener("click", () => {
   applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
 });
 
+// Speech config & voice selector
+const voiceSelect = document.getElementById("voiceSelect");
+const rateSelect = document.getElementById("rateSelect");
+const pitchRange = document.getElementById("pitchRange");
+const VOICE_PREF_KEY = "e3_speech_prefs_v1";
+
+function loadSpeechPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(VOICE_PREF_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveSpeechPrefs() {
+  const prefs = {
+    voiceURI: voiceSelect.value,
+    rate: parseFloat(rateSelect.value) || 0.9,
+    pitch: parseFloat(pitchRange.value) || 1.0
+  };
+  localStorage.setItem(VOICE_PREF_KEY, JSON.stringify(prefs));
+}
+
+function populateVoices() {
+  if (!("speechSynthesis" in window)) return;
+  const allVoices = window.speechSynthesis.getVoices() || [];
+  if (!allVoices.length) return;
+  const prefs = loadSpeechPrefs();
+  const enVoices = allVoices.filter(v => /^en/i.test(v.lang));
+  const list = enVoices.length ? enVoices : allVoices;
+  const prev = prefs.voiceURI || voiceSelect.value;
+
+  voiceSelect.innerHTML = `<option value="">🔊 Giọng đọc mặc định</option>` +
+    list.map(v => {
+      const tag = v.localService ? "Offline" : "Online";
+      return `<option value="${v.voiceURI.replace(/"/g, "&quot;")}">${v.name} (${v.lang} · ${tag})</option>`;
+    }).join("");
+
+  if (prev && Array.from(voiceSelect.options).some(o => o.value === prev)) {
+    voiceSelect.value = prev;
+  }
+}
+
+function getSelectedVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (voiceSelect.value) {
+    const picked = voices.find(v => v.voiceURI === voiceSelect.value);
+    if (picked) return picked;
+  }
+  return voices.find(v => /en(-|_)(US|GB)/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang)) || null;
+}
+
+function getEffectiveRate(overrideRate = null) {
+  const baseRate = parseFloat(rateSelect.value) || 0.9;
+  if (overrideRate === null) return baseRate;
+  if (overrideRate < 0.75) return Math.min(baseRate, overrideRate);
+  return overrideRate;
+}
+
+function applyVoiceSettings(utterance, overrideRate = null) {
+  utterance.lang = "en-US";
+  utterance.rate = getEffectiveRate(overrideRate);
+  utterance.pitch = parseFloat(pitchRange.value) || 1.0;
+  const chosen = getSelectedVoice();
+  if (chosen) {
+    utterance.voice = chosen;
+    utterance.lang = chosen.lang || "en-US";
+  }
+}
+
+(() => {
+  const prefs = loadSpeechPrefs();
+  if (prefs.rate) rateSelect.value = String(prefs.rate);
+  if (prefs.pitch) pitchRange.value = String(prefs.pitch);
+  populateVoices();
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+  voiceSelect.addEventListener("change", () => {
+    saveSpeechPrefs();
+    speak("Hello", null);
+  });
+  rateSelect.addEventListener("change", saveSpeechPrefs);
+  pitchRange.addEventListener("change", saveSpeechPrefs);
+})();
+
 // Speech helper
-function speak(text, rate = 0.9) {
+function speak(text, rate = null) {
   if (!("speechSynthesis" in window)) return;
   const clean = text.split("=")[0].split("/")[0].trim();
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(clean);
-  u.lang = "en-US";
-  u.rate = rate;
-  const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-  const enVoice = voices.find(v => /en(-|_)(US|GB)/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-  if (enVoice) u.voice = enVoice;
+  applyVoiceSettings(u, rate);
   window.speechSynthesis.speak(u);
 }
 
@@ -1036,11 +1135,7 @@ function speakOnce(text, rate = 0.9) {
     const clean = text.split("=")[0].split("/")[0].trim();
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean);
-    u.lang = "en-US";
-    u.rate = rate;
-    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    const enVoice = voices.find(v => /en(-|_)(US|GB)/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-    if (enVoice) u.voice = enVoice;
+    applyVoiceSettings(u, rate);
     let done = false;
     const finish = () => { if (!done) { done = true; resolve(); } };
     u.onend = finish;
@@ -1069,7 +1164,7 @@ function cancelListenSequence() {
   setBeepDots(0);
 }
 
-async function runListenSequence(rate = 0.9) {
+async function runListenSequence(rate = null) {
   if (!lnList.length) return;
   cancelListenSequence();
   const myToken = lnRunToken;
@@ -1142,7 +1237,7 @@ function renderListenStep(autoRun = false) {
     ? "Chọn nghĩa tiếng Việt đúng với từ em vừa nghe:"
     : "Chọn từ / cụm từ tiếng Anh đúng với phát âm vừa nghe:";
 
-  if (autoRun) runListenSequence(0.9);
+  if (autoRun) runListenSequence(null);
 }
 
 function revealListenOptions() {
@@ -1189,7 +1284,7 @@ function revealListenOptions() {
   document.getElementById("lnAnswerArea").classList.remove("hidden");
 }
 
-document.getElementById("lnPlayBtn").addEventListener("click", () => runListenSequence(0.9));
+document.getElementById("lnPlayBtn").addEventListener("click", () => runListenSequence(null));
 document.getElementById("lnSlowBtn").addEventListener("click", () => runListenSequence(0.65));
 document.getElementById("lnRevealBtn").addEventListener("click", () => {
   cancelListenSequence();
