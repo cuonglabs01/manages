@@ -255,7 +255,8 @@
   .flashcard:active { transform: scale(0.98); }
   .fc-word { font-size: 1.85rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
   .fc-sub { font-size: 0.95rem; color: var(--muted); }
-  .fc-meaning { font-size: 1.4rem; font-weight: 700; color: var(--success); margin-top: 8px; }
+  .fc-ipa { font-size: 1.08rem; font-weight: 600; color: var(--muted); font-family: "Segoe UI", Roboto, Arial, sans-serif; margin-bottom: 6px; letter-spacing: 0.01em; }
+  .fc-meaning { font-size: 1.4rem; font-weight: 700; color: var(--success); margin-top: 4px; }
 
   /* Grammar */
   .grammar-box {
@@ -410,7 +411,8 @@
       <div class="flashcard" id="flashcardBox" title="Nhấn để lật thẻ">
         <span class="badge" id="fcBadge">Unit 1</span>
         <div class="fc-word" id="fcWord">Hello</div>
-        <div class="fc-sub" id="fcHint">(Nhấn vào thẻ để xem nghĩa)</div>
+        <div class="fc-ipa hidden" id="fcIpa">/həˈloʊ/</div>
+        <div class="fc-sub" id="fcHint">(Nhấn vào thẻ để xem phiên âm &amp; nghĩa)</div>
         <div class="fc-meaning hidden" id="fcMeaning">xin chào</div>
       </div>
     </div>
@@ -502,116 +504,116 @@ const UNITS = [
 
 const VOCAB = [
   // Nhân vật
-  { u: "chars", en: "Ben", vi: "Bạn nam (nhân vật)" },
-  { u: "chars", en: "Bill", vi: "Bạn nam (nhân vật)" },
-  { u: "chars", en: "Linh", vi: "Bạn nữ (nhân vật)" },
-  { u: "chars", en: "Lucy", vi: "Bạn nữ (nhân vật)" },
-  { u: "chars", en: "Mai", vi: "Bạn nữ (nhân vật)" },
-  { u: "chars", en: "Mary", vi: "Bạn nữ (nhân vật)" },
-  { u: "chars", en: "Minh", vi: "Bạn nam (nhân vật)" },
-  { u: "chars", en: "Nam", vi: "Bạn nam (nhân vật)" },
-  { u: "chars", en: "Mr. Long", vi: "Thầy Long (giáo viên nam)" },
-  { u: "chars", en: "Ms. Hoa", vi: "Cô Hoa (giáo viên nữ)" },
+  { u: "chars", en: "Ben", ipa: "/ben/", vi: "Bạn nam (nhân vật)" },
+  { u: "chars", en: "Bill", ipa: "/bɪl/", vi: "Bạn nam (nhân vật)" },
+  { u: "chars", en: "Linh", ipa: "/lɪŋ/", vi: "Bạn nữ (nhân vật)" },
+  { u: "chars", en: "Lucy", ipa: "/ˈluːsi/", vi: "Bạn nữ (nhân vật)" },
+  { u: "chars", en: "Mai", ipa: "/maɪ/", vi: "Bạn nữ (nhân vật)" },
+  { u: "chars", en: "Mary", ipa: "/ˈmeəri/", vi: "Bạn nữ (nhân vật)" },
+  { u: "chars", en: "Minh", ipa: "/mɪŋ/", vi: "Bạn nam (nhân vật)" },
+  { u: "chars", en: "Nam", ipa: "/næm/", vi: "Bạn nam (nhân vật)" },
+  { u: "chars", en: "Mr. Long", ipa: "/ˈmɪstə lɒŋ/", vi: "Thầy Long (giáo viên nam)" },
+  { u: "chars", en: "Ms. Hoa", ipa: "/mɪz hwaː/", vi: "Cô Hoa (giáo viên nữ)" },
 
   // Unit 1
-  { u: "u1", en: "Hello / Hi", vi: "xin chào" },
-  { u: "u1", en: "Bye / Goodbye", vi: "tạm biệt" },
-  { u: "u1", en: "I am = I'm", vi: "tôi / mình / tớ là" },
-  { u: "u1", en: "Thank you / Thanks", vi: "cảm ơn" },
-  { u: "u1", en: "fine", vi: "khoẻ, tốt" },
+  { u: "u1", en: "Hello / Hi", ipa: "/həˈloʊ/ · /haɪ/", vi: "xin chào" },
+  { u: "u1", en: "Bye / Goodbye", ipa: "/baɪ/ · /ˌɡʊdˈbaɪ/", vi: "tạm biệt" },
+  { u: "u1", en: "I am = I'm", ipa: "/aɪ æm/ = /aɪm/", vi: "tôi / mình / tớ là" },
+  { u: "u1", en: "Thank you / Thanks", ipa: "/ˈθæŋk juː/ · /θæŋks/", vi: "cảm ơn" },
+  { u: "u1", en: "fine", ipa: "/faɪn/", vi: "khoẻ, tốt" },
 
   // Unit 2
-  { u: "u2", en: "What is = What's", vi: "cái gì là..." },
-  { u: "u2", en: "My name is = My name's", vi: "tên của mình là..." },
-  { u: "u2", en: "How old are you?", vi: "bạn bao nhiêu tuổi?" },
-  { u: "u2", en: "years old", vi: "tuổi" },
+  { u: "u2", en: "What is = What's", ipa: "/wɒt ɪz/ = /wɒts/", vi: "cái gì là..." },
+  { u: "u2", en: "My name is = My name's", ipa: "/maɪ neɪm ɪz/ = /maɪ neɪmz/", vi: "tên của mình là..." },
+  { u: "u2", en: "How old are you?", ipa: "/haʊ oʊld ɑːr juː/", vi: "bạn bao nhiêu tuổi?" },
+  { u: "u2", en: "years old", ipa: "/jɪərz oʊld/", vi: "tuổi" },
 
   // Unit 3
-  { u: "u3", en: "Mr", vi: "thầy / ông" },
-  { u: "u3", en: "Ms", vi: "cô / bà" },
-  { u: "u3", en: "this", vi: "đây (ở gần)" },
-  { u: "u3", en: "that", vi: "đó / kia (ở xa)" },
-  { u: "u3", en: "friend", vi: "bạn bè" },
-  { u: "u3", en: "it", vi: "nó" },
-  { u: "u3", en: "teacher", vi: "giáo viên" },
-  { u: "u3", en: "is not = isn't", vi: "không phải là" },
-  { u: "u3", en: "It is = It's", vi: "nó là" },
+  { u: "u3", en: "Mr", ipa: "/ˈmɪstə/", vi: "thầy / ông" },
+  { u: "u3", en: "Ms", ipa: "/mɪz/", vi: "cô / bà" },
+  { u: "u3", en: "this", ipa: "/ðɪs/", vi: "đây (ở gần)" },
+  { u: "u3", en: "that", ipa: "/ðæt/", vi: "đó / kia (ở xa)" },
+  { u: "u3", en: "friend", ipa: "/frend/", vi: "bạn bè" },
+  { u: "u3", en: "it", ipa: "/ɪt/", vi: "nó" },
+  { u: "u3", en: "teacher", ipa: "/ˈtiːtʃər/", vi: "giáo viên" },
+  { u: "u3", en: "is not = isn't", ipa: "/ɪz nɒt/ = /ˈɪznt/", vi: "không phải là" },
+  { u: "u3", en: "It is = It's", ipa: "/ɪt ɪz/ = /ɪts/", vi: "nó là" },
 
   // Unit 4
-  { u: "u4", en: "a face", vi: "khuôn mặt" },
-  { u: "u4", en: "a hand", vi: "bàn tay" },
-  { u: "u4", en: "an ear", vi: "tai" },
-  { u: "u4", en: "an eye", vi: "mắt" },
-  { u: "u4", en: "a nose", vi: "mũi" },
-  { u: "u4", en: "body", vi: "cơ thể" },
-  { u: "u4", en: "hair", vi: "tóc" },
-  { u: "u4", en: "a mouth", vi: "miệng" },
-  { u: "u4", en: "touch", vi: "chạm" },
-  { u: "u4", en: "open", vi: "mở" },
+  { u: "u4", en: "a face", ipa: "/ə feɪs/", vi: "khuôn mặt" },
+  { u: "u4", en: "a hand", ipa: "/ə hænd/", vi: "bàn tay" },
+  { u: "u4", en: "an ear", ipa: "/ən ɪər/", vi: "tai" },
+  { u: "u4", en: "an eye", ipa: "/ən aɪ/", vi: "mắt" },
+  { u: "u4", en: "a nose", ipa: "/ə noʊz/", vi: "mũi" },
+  { u: "u4", en: "body", ipa: "/ˈbɒdi/", vi: "cơ thể" },
+  { u: "u4", en: "hair", ipa: "/heər/", vi: "tóc" },
+  { u: "u4", en: "a mouth", ipa: "/ə maʊθ/", vi: "miệng" },
+  { u: "u4", en: "touch", ipa: "/tʌtʃ/", vi: "chạm" },
+  { u: "u4", en: "open", ipa: "/ˈoʊpən/", vi: "mở" },
 
   // Unit 5
-  { u: "u5", en: "hobby", vi: "sở thích" },
-  { u: "u5", en: "walking", vi: "đi bộ" },
-  { u: "u5", en: "running", vi: "chạy" },
-  { u: "u5", en: "painting", vi: "tô màu / vẽ màu nước" },
-  { u: "u5", en: "cooking", vi: "nấu ăn" },
-  { u: "u5", en: "drawing", vi: "vẽ" },
-  { u: "u5", en: "singing", vi: "hát" },
-  { u: "u5", en: "swimming", vi: "bơi" },
-  { u: "u5", en: "dancing", vi: "nhảy múa" },
+  { u: "u5", en: "hobby", ipa: "/ˈhɒbi/", vi: "sở thích" },
+  { u: "u5", en: "walking", ipa: "/ˈwɔːkɪŋ/", vi: "đi bộ" },
+  { u: "u5", en: "running", ipa: "/ˈrʌnɪŋ/", vi: "chạy" },
+  { u: "u5", en: "painting", ipa: "/ˈpeɪntɪŋ/", vi: "tô màu / vẽ màu nước" },
+  { u: "u5", en: "cooking", ipa: "/ˈkʊkɪŋ/", vi: "nấu ăn" },
+  { u: "u5", en: "drawing", ipa: "/ˈdrɔːɪŋ/", vi: "vẽ" },
+  { u: "u5", en: "singing", ipa: "/ˈsɪŋɪŋ/", vi: "hát" },
+  { u: "u5", en: "swimming", ipa: "/ˈswɪmɪŋ/", vi: "bơi" },
+  { u: "u5", en: "dancing", ipa: "/ˈdænsɪŋ/", vi: "nhảy múa" },
 
   // Unit 6
-  { u: "u6", en: "school", vi: "trường học" },
-  { u: "u6", en: "classroom", vi: "lớp học" },
-  { u: "u6", en: "library", vi: "thư viện" },
-  { u: "u6", en: "computer room", vi: "phòng tin học / máy tính" },
-  { u: "u6", en: "music room", vi: "phòng âm nhạc" },
-  { u: "u6", en: "art room", vi: "phòng mĩ thuật" },
-  { u: "u6", en: "gym", vi: "phòng tập thể dục" },
-  { u: "u6", en: "playground", vi: "sân chơi" },
+  { u: "u6", en: "school", ipa: "/skuːl/", vi: "trường học" },
+  { u: "u6", en: "classroom", ipa: "/ˈklæsruːm/", vi: "lớp học" },
+  { u: "u6", en: "library", ipa: "/ˈlaɪbreri/", vi: "thư viện" },
+  { u: "u6", en: "computer room", ipa: "/kəmˈpjuːtər ruːm/", vi: "phòng tin học / máy tính" },
+  { u: "u6", en: "music room", ipa: "/ˈmjuːzɪk ruːm/", vi: "phòng âm nhạc" },
+  { u: "u6", en: "art room", ipa: "/ɑːrt ruːm/", vi: "phòng mĩ thuật" },
+  { u: "u6", en: "gym", ipa: "/dʒɪm/", vi: "phòng tập thể dục" },
+  { u: "u6", en: "playground", ipa: "/ˈpleɪɡraʊnd/", vi: "sân chơi" },
 
   // Unit 7
-  { u: "u7", en: "stand up", vi: "đứng lên" },
-  { u: "u7", en: "sit down", vi: "ngồi xuống" },
-  { u: "u7", en: "open your book", vi: "mở sách ra" },
-  { u: "u7", en: "close your book", vi: "đóng / gấp sách lại" },
-  { u: "u7", en: "come in", vi: "đi vào" },
-  { u: "u7", en: "go out", vi: "đi ra ngoài" },
-  { u: "u7", en: "speak Vietnamese", vi: "nói tiếng Việt" },
-  { u: "u7", en: "speak English", vi: "nói tiếng Anh" },
+  { u: "u7", en: "stand up", ipa: "/stænd ʌp/", vi: "đứng lên" },
+  { u: "u7", en: "sit down", ipa: "/sɪt daʊn/", vi: "ngồi xuống" },
+  { u: "u7", en: "open your book", ipa: "/ˈoʊpən jɔːr bʊk/", vi: "mở sách ra" },
+  { u: "u7", en: "close your book", ipa: "/kloʊz jɔːr bʊk/", vi: "đóng / gấp sách lại" },
+  { u: "u7", en: "come in", ipa: "/kʌm ɪn/", vi: "đi vào" },
+  { u: "u7", en: "go out", ipa: "/ɡoʊ aʊt/", vi: "đi ra ngoài" },
+  { u: "u7", en: "speak Vietnamese", ipa: "/spiːk ˌvjetnəˈmiːz/", vi: "nói tiếng Việt" },
+  { u: "u7", en: "speak English", ipa: "/spiːk ˈɪŋɡlɪʃ/", vi: "nói tiếng Anh" },
 
   // Unit 8
-  { u: "u8", en: "a ruler", vi: "cây thước kẻ" },
-  { u: "u8", en: "a pen", vi: "cây bút mực" },
-  { u: "u8", en: "a book", vi: "quyển sách" },
-  { u: "u8", en: "a school bag", vi: "cặp sách" },
-  { u: "u8", en: "a pencil", vi: "cây bút chì" },
-  { u: "u8", en: "a pencil case", vi: "hộp bút" },
-  { u: "u8", en: "a notebook", vi: "quyển vở / sổ tay" },
-  { u: "u8", en: "an eraser", vi: "cục tẩy / cục gôm" },
-  { u: "u8", en: "do not = don't", vi: "không" },
+  { u: "u8", en: "a ruler", ipa: "/ə ˈruːlər/", vi: "cây thước kẻ" },
+  { u: "u8", en: "a pen", ipa: "/ə pen/", vi: "cây bút mực" },
+  { u: "u8", en: "a book", ipa: "/ə bʊk/", vi: "quyển sách" },
+  { u: "u8", en: "a school bag", ipa: "/ə skuːl bæɡ/", vi: "cặp sách" },
+  { u: "u8", en: "a pencil", ipa: "/ə ˈpensl/", vi: "cây bút chì" },
+  { u: "u8", en: "a pencil case", ipa: "/ə ˈpensl keɪs/", vi: "hộp bút" },
+  { u: "u8", en: "a notebook", ipa: "/ə ˈnoʊtbʊk/", vi: "quyển vở / sổ tay" },
+  { u: "u8", en: "an eraser", ipa: "/ən ɪˈreɪzər/", vi: "cục tẩy / cục gôm" },
+  { u: "u8", en: "do not = don't", ipa: "/duː nɒt/ = /doʊnt/", vi: "không" },
 
   // Unit 9
-  { u: "u9", en: "black", vi: "màu đen", hex: "#111827" },
-  { u: "u9", en: "blue", vi: "màu xanh dương", hex: "#2563eb" },
-  { u: "u9", en: "orange", vi: "màu cam", hex: "#f97316" },
-  { u: "u9", en: "white", vi: "màu trắng", hex: "#ffffff" },
-  { u: "u9", en: "green", vi: "màu xanh lá cây", hex: "#16a34a" },
-  { u: "u9", en: "brown", vi: "màu nâu", hex: "#92400e" },
-  { u: "u9", en: "red", vi: "màu đỏ", hex: "#dc2626" },
-  { u: "u9", en: "yellow", vi: "màu vàng", hex: "#eab308" },
-  { u: "u9", en: "They are = They're", vi: "chúng là / họ là" },
+  { u: "u9", en: "black", ipa: "/blæk/", vi: "màu đen", hex: "#111827" },
+  { u: "u9", en: "blue", ipa: "/bluː/", vi: "màu xanh dương", hex: "#2563eb" },
+  { u: "u9", en: "orange", ipa: "/ˈɒrɪndʒ/", vi: "màu cam", hex: "#f97316" },
+  { u: "u9", en: "white", ipa: "/waɪt/", vi: "màu trắng", hex: "#ffffff" },
+  { u: "u9", en: "green", ipa: "/ɡriːn/", vi: "màu xanh lá cây", hex: "#16a34a" },
+  { u: "u9", en: "brown", ipa: "/braʊn/", vi: "màu nâu", hex: "#92400e" },
+  { u: "u9", en: "red", ipa: "/red/", vi: "màu đỏ", hex: "#dc2626" },
+  { u: "u9", en: "yellow", ipa: "/ˈjeloʊ/", vi: "màu vàng", hex: "#eab308" },
+  { u: "u9", en: "They are = They're", ipa: "/ðeɪ ɑːr/ = /ðeər/", vi: "chúng là / họ là" },
 
   // Unit 10
-  { u: "u10", en: "break time", vi: "giờ ra chơi" },
-  { u: "u10", en: "play table tennis", vi: "chơi bóng bàn" },
-  { u: "u10", en: "play basketball", vi: "chơi bóng rổ" },
-  { u: "u10", en: "chat with my friends", vi: "trò chuyện với bạn bè" },
-  { u: "u10", en: "do word puzzles", vi: "giải trò chơi ô chữ" },
-  { u: "u10", en: "play chess", vi: "chơi cờ vua" },
-  { u: "u10", en: "play football", vi: "chơi bóng đá" },
-  { u: "u10", en: "play volleyball", vi: "chơi bóng chuyền" },
-  { u: "u10", en: "play badminton", vi: "chơi cầu lông" }
+  { u: "u10", en: "break time", ipa: "/breɪk taɪm/", vi: "giờ ra chơi" },
+  { u: "u10", en: "play table tennis", ipa: "/pleɪ ˈteɪbl ˌtenɪs/", vi: "chơi bóng bàn" },
+  { u: "u10", en: "play basketball", ipa: "/pleɪ ˈbæskɪtbɔːl/", vi: "chơi bóng rổ" },
+  { u: "u10", en: "chat with my friends", ipa: "/tʃæt wɪð maɪ frendz/", vi: "trò chuyện với bạn bè" },
+  { u: "u10", en: "do word puzzles", ipa: "/duː wɜːrd ˈpʌzlz/", vi: "giải trò chơi ô chữ" },
+  { u: "u10", en: "play chess", ipa: "/pleɪ tʃes/", vi: "chơi cờ vua" },
+  { u: "u10", en: "play football", ipa: "/pleɪ ˈfʊtbɔːl/", vi: "chơi bóng đá" },
+  { u: "u10", en: "play volleyball", ipa: "/pleɪ ˈvɒlibɔːl/", vi: "chơi bóng chuyền" },
+  { u: "u10", en: "play badminton", ipa: "/pleɪ ˈbædmɪntən/", vi: "chơi cầu lông" }
 ];
 
 const GRAMMAR = {
@@ -826,6 +828,7 @@ function renderVocab() {
         </div>
         <button class="speak-btn" type="button" onclick="speak('${v.en.replace(/'/g, "\\'")}')">🔊</button>
       </div>
+      ${v.ipa ? `<div style="font-size:0.84rem; color:var(--muted);">${v.ipa}</div>` : ""}
       <div class="vocab-vi">${v.vi}</div>
     </div>
   `).join("");
@@ -864,6 +867,8 @@ function renderFlashcard() {
   document.getElementById("fcCounter").textContent = `${fcIdx + 1} / ${fcList.length}`;
   document.getElementById("fcBadge").textContent = unitLabel(item.u);
   document.getElementById("fcWord").innerHTML = `${item.hex ? `<span class="color-dot" style="background:${item.hex};width:20px;height:20px;"></span>` : ""}${item.en}`;
+  document.getElementById("fcIpa").textContent = item.ipa || "";
+  document.getElementById("fcIpa").classList.toggle("hidden", !fcFlipped);
   document.getElementById("fcMeaning").textContent = item.vi;
   document.getElementById("fcMeaning").classList.toggle("hidden", !fcFlipped);
   document.getElementById("fcHint").classList.toggle("hidden", fcFlipped);
