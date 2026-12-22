@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ôn Tập Tin Học - Luyện Tập 90 Câu Trắc Nghiệm</title>
+  <title>Ôn Tập Tin Học - Luyện Tập Trắc Nghiệm</title>
   <style>
     :root {
       --bg-body: #0f172a;
@@ -445,6 +445,56 @@
       font-size: 0.78rem;
       color: var(--text-muted);
     }
+
+    .s-box.clickable {
+      cursor: pointer;
+      border-color: var(--danger);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .s-box.clickable:hover, .s-box.clickable:active {
+      background: var(--danger-bg);
+      transform: scale(0.98);
+    }
+    .wrong-review-panel {
+      display: none;
+      text-align: left;
+      background: var(--bg-input);
+      border: 1px solid var(--danger);
+      border-radius: 12px;
+      padding: 12px;
+      max-height: 55vh;
+      overflow-y: auto;
+      gap: 10px;
+      flex-direction: column;
+    }
+    .wrong-review-panel.show {
+      display: flex;
+    }
+    .wrong-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--danger);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .wrong-item-q {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .wrong-item-user {
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .wrong-item-correct {
+      color: var(--success);
+      font-weight: 600;
+    }
+    
   </style>
 </head>
 <body>
@@ -452,7 +502,7 @@
     <!-- Compact Top Bar -->
     <div class="top-bar">
       <div class="stats-row">
-        <span class="pill" id="counterPill">Câu 1 / 90</span>
+        <span class="pill" id="counterPill">Câu 1</span>
         <span class="pill pill-ok" id="correctPill">✔ 0</span>
         <span class="pill pill-err" id="wrongPill">✘ 0</span>
       </div>
@@ -471,10 +521,10 @@
       <div style="display:flex; align-items:center; gap:6px;">
         <span style="font-weight:700;">Bộ đề:</span>
         <select class="deck-select" id="deckSelect">
-          <option value="mix">🔀 Ngẫu nhiên (90 câu)</option>
-          <option value="set1">📘 Bộ đề 1 (90 câu)</option>
-          <option value="set2">📗 Bộ đề 2 (90 câu)</option>
-          <option value="set3">📙 Bộ đề 3 (90 câu)</option>
+          <option value="mix">🔀 Ngẫu nhiên</option>
+          <option value="set1">📘 Bộ đề 1</option>
+          <option value="set2">📗 Bộ đề 2</option>
+          <option value="set3">📙 Bộ đề 3</option>
         </select>
       </div>
       <button class="btn-sm" id="restartBtn" type="button">🔄 Tạo lượt mới</button>
@@ -483,7 +533,7 @@
     <!-- Single Question View -->
     <section class="card" id="quizCard">
       <div class="q-meta">
-        <span class="q-badge" id="qBadge">Câu 1 / 90</span>
+        <span class="q-badge" id="qBadge">Câu 1</span>
         <span class="q-tag" id="qTag">Trắc nghiệm Tin học</span>
       </div>
 
@@ -506,7 +556,7 @@
 
     <!-- Summary View (after 90 questions) -->
     <section class="summary-card" id="summaryCard">
-      <h2 style="font-size:1.25rem;">🎉 HOÀN THÀNH 90 CÂU!</h2>
+      <h2 style="font-size:1.25rem;">🎉 HOÀN THÀNH BÀI LÀM!</h2>
       <div class="summary-score" id="finalScore10">0.0 đ</div>
       <p id="finalComment" style="font-size:0.92rem; color:var(--text-muted);"></p>
       <div class="summary-grid">
@@ -514,17 +564,18 @@
           <div class="v" style="color:var(--success);" id="sumCorrect">0</div>
           <div class="l">Trả lời đúng</div>
         </div>
-        <div class="s-box">
+        <div class="s-box clickable" id="wrongReviewBtn" role="button" tabindex="0" title="Bấm để xem lại các câu làm sai">
           <div class="v" style="color:var(--danger);" id="sumWrong">0</div>
-          <div class="l">Trả lời sai</div>
+          <div class="l">Trả lời sai (bấm xem)</div>
         </div>
         <div class="s-box">
           <div class="v" style="color:var(--primary);" id="sumPercent">0%</div>
           <div class="l">Tỉ lệ đúng</div>
         </div>
       </div>
+      <div class="wrong-review-panel" id="wrongReviewPanel"></div>
       <button class="btn-nav btn-next" id="playAgainBtn" type="button" style="width:100%;">
-        🚀 Luyện tập bộ đề 90 câu mới
+        🚀 Luyện tập bộ đề mới
       </button>
     </section>
 
@@ -534,10 +585,10 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "on_tap_tin_hoc_mobile_90_v8";
+    const STORAGE_KEY = "on_tap_tin_hoc_mobile_v9";
     const THEME_KEY = "tin-hoc-theme";
     const SOUND_KEY = "tin-hoc-sound";
-    const TOTAL_PER_SESSION = 90;
+    let TOTAL_PER_SESSION = 0;
 
     // ---------------------------------------------------------
     // 1. Web Audio API Synthesizer for Instant Right/Wrong Sound
@@ -1194,33 +1245,27 @@
     // Build a 90-question session by cycling shuffled passes of the full bank
     // so every single syllabus item is repeated fairly with freshly shuffled options
     function buildSessionQuestions(deckId) {
+      TOTAL_PER_SESSION = baseQuestions.length;
       const rand =
         deckId === "set1" ? mulberry32(101) :
         deckId === "set2" ? mulberry32(202) :
         deckId === "set3" ? mulberry32(303) :
         Math.random;
 
-      const session = [];
-      let round = 1;
-      while (session.length < TOTAL_PER_SESSION) {
-        const shuffledPool = shuffleArray(baseQuestions, rand);
-        for (const item of shuffledPool) {
-          if (session.length >= TOTAL_PER_SESSION) break;
-          const correctText = item.options[item.answer];
-          const shuffledOpts = shuffleArray(item.options, rand);
-          const newAnswerIdx = shuffledOpts.indexOf(correctText);
-          session.push({
-            tag: `${item.tag} • Lượt ${round}`,
-            q: item.q,
-            visual: item.visual || null,
-            options: shuffledOpts,
-            answer: newAnswerIdx,
-            exp: item.exp
-          });
-        }
-        round++;
-      }
-      return session;
+      const shuffledPool = shuffleArray(baseQuestions, rand);
+      return shuffledPool.map((item) => {
+        const correctText = item.options[item.answer];
+        const shuffledOpts = shuffleArray(item.options, rand);
+        const newAnswerIdx = shuffledOpts.indexOf(correctText);
+        return {
+          tag: item.tag,
+          q: item.q,
+          visual: item.visual || null,
+          options: shuffledOpts,
+          answer: newAnswerIdx,
+          exp: item.exp
+        };
+      });
     }
 
     // ---------------------------------------------------------
@@ -1284,6 +1329,7 @@
         wrongCount: 0
       };
       summaryCard.classList.remove("show");
+      const wp = document.getElementById("wrongReviewPanel"); if (wp) { wp.classList.remove("show"); wp.innerHTML = ""; }
       quizCard.classList.remove("hidden");
       navBar.classList.remove("hidden");
       saveState();
@@ -1412,7 +1458,7 @@
 
     // Deck & Restart
     deckSelect.addEventListener("change", () => {
-      if (confirm("Chuyển sang bộ đề 90 câu mới?")) {
+      if (confirm("Chuyển sang bộ đề mới?")) {
         startNewSession(deckSelect.value);
       } else {
         deckSelect.value = state.deckId;
@@ -1420,7 +1466,7 @@
     });
 
     document.getElementById("restartBtn").addEventListener("click", () => {
-      if (confirm("Tạo lượt luyện tập 90 câu mới và xáo trộn lại toàn bộ?")) {
+      if (confirm("Tạo lượt luyện tập mới và xáo trộn lại toàn bộ?")) {
         startNewSession(deckSelect.value);
       }
     });
@@ -1455,6 +1501,40 @@
     });
 
     // Init
+    TOTAL_PER_SESSION = baseQuestions.length;
+
+    const wrongReviewBtn = document.getElementById("wrongReviewBtn");
+    const wrongReviewPanel = document.getElementById("wrongReviewPanel");
+    function toggleWrongReview() {
+      const wrongItems = [];
+      state.questions.forEach((item, idx) => {
+        const userChoice = state.answers[idx];
+        if (userChoice !== undefined && userChoice !== item.answer) {
+          wrongItems.push({ num: idx + 1, item, userChoice });
+        }
+      });
+      if (wrongItems.length === 0) {
+        wrongReviewPanel.innerHTML = '<div style="text-align:center; font-weight:700; color:var(--success); padding:8px;">🎉 Tuyệt vời! Không có câu nào làm sai.</div>';
+      } else {
+        const header = `<div style="font-weight:800; color:var(--danger); margin-bottom:2px;">Danh sách ${wrongItems.length} câu làm sai:</div>`;
+        const body = wrongItems.map(({ num, item, userChoice }) => `
+          <div class="wrong-item">
+            <div class="wrong-item-q">Câu ${num}: ${item.q}</div>
+            ${item.visual ? `<div class="q-visual" style="margin:4px 0;">${item.visual}</div>` : ""}
+            <div class="wrong-item-user">✘ Bạn chọn: ${item.options[userChoice]}</div>
+            <div class="wrong-item-correct">✔ Đáp án đúng: ${item.options[item.answer]}</div>
+          </div>
+        `).join("");
+        wrongReviewPanel.innerHTML = header + body;
+      }
+      wrongReviewPanel.classList.toggle("show");
+    }
+    wrongReviewBtn.addEventListener("click", toggleWrongReview);
+    wrongReviewBtn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleWrongReview(); }
+    });
+    
+    TOTAL_PER_SESSION = baseQuestions.length;
     if (!loadState()) {
       startNewSession("mix");
     } else {
