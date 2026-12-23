@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ôn Tập Toán Lớp 3 - Trình Bày Như Trên Giấy</title>
+  <style>
+    :root {
+      --bg-body: #0f172a;
+      --bg-card: #1e293b;
+      --bg-paper: #162032;
+      --bg-input: #0f172a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --line-dot: #475569;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+    }
+
+    [data-theme="light"] {
+      --bg-body: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-paper: #fffdf7;
+      --bg-input: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --line-dot: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --danger: #dc2626;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --warning: #d97706;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 10px 10px 28px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Top bar */
+    .top-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .stats-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .pill {
+      font-size: 0.78rem; font-weight: 700; padding: 4px 9px;
+      border-radius: 999px; background: var(--bg-input);
+      border: 1px solid var(--border-color); color: var(--text-main); white-space: nowrap;
+    }
+    .pill-ok { color: var(--success); border-color: var(--success); background: var(--success-bg); }
+    .pill-err { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+
+    .icon-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      cursor: pointer; width: 34px; height: 34px; border-radius: 9px;
+      border: 1px solid var(--border-color); background: var(--bg-input);
+      color: var(--text-main); font-size: 0.95rem; display: grid; place-items: center;
+    }
+
+    .progress-wrap {
+      width: 100%; height: 8px; background: var(--border-color);
+      border-radius: 999px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+      transition: width 0.25s ease;
+    }
+
+    .deck-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; font-size: 0.82rem;
+    }
+    .deck-select, .btn-sm {
+      padding: 5px 9px; border-radius: 8px;
+      border: 1px solid var(--border-color); background: var(--bg-input);
+      color: var(--text-main); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* Main Question Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .q-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .q-badge {
+      font-size: 0.78rem; font-weight: 700; color: var(--primary);
+      background: rgba(37, 99, 235, 0.12); padding: 3px 10px; border-radius: 999px;
+    }
+    .q-tag { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+
+    .q-text {
+      font-size: 1.08rem; font-weight: 700; line-height: 1.48; color: var(--text-main);
+    }
+
+    /* Paper-like Presentation Box */
+    .paper-box {
+      background: var(--bg-paper);
+      border: 1.5px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.05rem;
+      line-height: 1.65;
+      color: var(--text-main);
+    }
+    .paper-label {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 0.76rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    /* Column Arithmetic (Đặt tính rồi tính) */
+    .col-calc {
+      display: inline-grid;
+      grid-template-columns: 28px auto;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 2px auto;
+      text-align: right;
+    }
+    .col-calc .op { text-align: center; padding-right: 4px; color: var(--primary); }
+    .col-calc .line { grid-column: 1 / -1; border-bottom: 2.5px solid var(--text-main); margin: 3px 0; }
+    .col-calc .res { grid-column: 2; color: var(--success); }
+    .col-calc .res-q { grid-column: 2; color: var(--warning); }
+
+    /* Long Division (Đặt tính chia) */
+    .div-grid {
+      display: inline-grid;
+      grid-template-columns: auto auto;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.18rem;
+      font-weight: 700;
+      line-height: 1.4;
+      margin: 0 auto;
+    }
+    .div-left {
+      padding-right: 12px;
+      border-right: 2.5px solid var(--text-main);
+      text-align: right;
+      white-space: pre;
+    }
+    .div-right {
+      padding-left: 12px;
+      text-align: left;
+    }
+    .div-divisor {
+      border-bottom: 2.5px solid var(--text-main);
+      padding-bottom: 2px;
+      margin-bottom: 4px;
+      min-width: 60px;
+    }
+    .div-quotient { color: var(--success); }
+
+    /* Expression Steps (Tính GTBT / Thuận tiện / Tìm số) */
+    .expr-steps {
+      display: flex; flex-direction: column; gap: 4px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.12rem; font-weight: 700;
+    }
+    .expr-line {
+      padding-left: 8px;
+      border-bottom: 1px dotted var(--line-dot);
+      padding-bottom: 2px;
+    }
+
+    /* Word Problem Solution (Bài giải) */
+    .solution-paper {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 0.98rem;
+      line-height: 1.65;
+    }
+    .solution-title {
+      text-align: center; font-weight: 800; text-decoration: underline;
+      margin-bottom: 6px; font-size: 1.02rem;
+    }
+    .solution-step {
+      padding-left: 14px;
+      border-bottom: 1px dotted var(--line-dot);
+      padding-bottom: 2px;
+      margin-bottom: 4px;
+    }
+    .solution-calc {
+      text-align: center; font-weight: 700; color: var(--primary);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.08rem;
+      border-bottom: 1px dotted var(--line-dot);
+      margin-bottom: 6px;
+    }
+    .solution-ans {
+      text-align: right; font-weight: 700; margin-top: 6px; color: var(--success);
+    }
+
+    /* Options List */
+    .options-list { display: flex; flex-direction: column; gap: 9px; }
+    .opt-btn {
+      width: 100%; text-align: left; cursor: pointer;
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px; border-radius: 12px;
+      border: 2px solid var(--border-color); background: var(--bg-input);
+      color: var(--text-main); font-size: 0.95rem; line-height: 1.42; font-weight: 500;
+      transition: transform 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .opt-btn:active:not(:disabled) { transform: scale(0.985); }
+    .opt-btn:disabled { cursor: default; }
+
+    .opt-letter {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      display: grid; place-items: center; font-size: 0.82rem; font-weight: 800;
+      flex-shrink: 0; color: var(--primary); margin-top: 1px;
+    }
+    .opt-body { flex: 1; white-space: pre-line; }
+
+    .opt-btn.is-correct { border-color: var(--success); background: var(--success-bg); font-weight: 700; }
+    .opt-btn.is-correct .opt-letter { background: var(--success); color: #fff; border-color: var(--success); }
+    .opt-btn.is-wrong { border-color: var(--danger); background: var(--danger-bg); }
+    .opt-btn.is-wrong .opt-letter { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    /* Feedback Box */
+    .feedback-box {
+      display: none; border-radius: 12px; padding: 14px;
+      font-size: 0.94rem; line-height: 1.5;
+      border-left: 4px solid var(--primary); background: var(--bg-input);
+      flex-direction: column; gap: 10px;
+    }
+    .feedback-box.show { display: flex; }
+    .feedback-box.ok { border-left-color: var(--success); background: var(--success-bg); }
+    .feedback-box.err { border-left-color: var(--danger); background: var(--danger-bg); }
+    .feedback-title { font-weight: 800; font-size: 0.98rem; }
+
+    /* Navigation Bar */
+    .nav-bar { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; height: 48px; }
+    .btn-nav {
+      cursor: pointer; border: none; border-radius: 12px; height: 48px;
+      padding: 0 16px; font-size: 0.96rem; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-prev { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); }
+    .btn-next { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .btn-next:disabled, .btn-prev:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Summary Card */
+    .summary-card {
+      display: none; background: var(--bg-card); border: 2px solid var(--primary);
+      border-radius: 16px; padding: 20px 16px; text-align: center;
+      box-shadow: var(--shadow); flex-direction: column; gap: 14px;
+    }
+    .summary-card.show { display: flex; }
+    .summary-score { font-size: 2.3rem; font-weight: 900; color: var(--primary); }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .s-box {
+      background: var(--bg-input); border: 1px solid var(--border-color);
+      border-radius: 10px; padding: 10px 6px;
+    }
+    .s-box .v { font-size: 1.2rem; font-weight: 800; }
+    .s-box .l { font-size: 0.76rem; color: var(--text-muted); }
+    .s-box.clickable { cursor: pointer; border-color: var(--danger); }
+    .s-box.clickable:hover { background: var(--danger-bg); }
+
+    .wrong-review-panel {
+      display: none; text-align: left; background: var(--bg-input);
+      border: 1px solid var(--danger); border-radius: 12px; padding: 12px;
+      max-height: 55vh; overflow-y: auto; gap: 10px; flex-direction: column;
+    }
+    .wrong-review-panel.show { display: flex; }
+    .wrong-item {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-left: 4px solid var(--danger); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.88rem; line-height: 1.45;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .wrong-item-q { font-weight: 700; color: var(--text-main); }
+    .wrong-item-user { color: var(--danger); font-weight: 600; }
+    .wrong-item-correct { color: var(--success); font-weight: 600; }
+
+    .hidden { display: none !important; }
+    .hint-line { text-align: center; font-size: 0.78rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <div class="top-bar">
+      <div class="stats-row">
+        <span class="pill" id="counterPill">Câu 1</span>
+        <span class="pill pill-ok" id="correctPill">✔ 0</span>
+        <span class="pill pill-err" id="wrongPill">✘ 0</span>
+      </div>
+      <div class="icon-actions">
+        <button class="icon-btn" id="soundToggle" type="button" title="Bật/Tắt âm thanh">🔊</button>
+        <button class="icon-btn" id="themeToggle" type="button" title="Đổi giao diện Sáng/Tối">🌓</button>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="deck-bar">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span style="font-weight:700;">Chọn đề:</span>
+        <select class="deck-select" id="deckSelect">
+          <option value="all">📚 Tất cả các đề (1,2,3,4,7,8,9,11,12)</option>
+          <option value="de1">📄 Đề 1</option>
+          <option value="de2">📄 Đề 2</option>
+          <option value="de3">📄 Đề 3</option>
+          <option value="de4">📄 Đề 4</option>
+          <option value="de7">📄 Đề 7</option>
+          <option value="de8">📄 Đề 8</option>
+          <option value="de9">📄 Đề 9</option>
+          <option value="de11">📄 Đề 11</option>
+          <option value="de12">📄 Đề 12</option>
+          <option value="mix">🔀 Ngẫu nhiên 20 câu</option>
+        </select>
+      </div>
+      <button class="btn-sm" id="restartBtn" type="button">🔄 Làm lại</button>
+    </div>
+
+    <section class="card" id="quizCard">
+      <div class="q-meta">
+        <span class="q-badge" id="qBadge">Câu 1</span>
+        <span class="q-tag" id="qTag">Toán lớp 3</span>
+      </div>
+
+      <div class="q-text" id="qText">Đang tải câu hỏi...</div>
+      <div id="promptVisual"></div>
+
+      <div class="options-list" id="optionsList"></div>
+
+      <div class="feedback-box" id="feedbackBox">
+        <div class="feedback-title" id="feedbackTitle"></div>
+        <div id="feedbackPaper"></div>
+      </div>
+    </section>
+
+    <div class="nav-bar" id="navBar">
+      <button class="btn-nav btn-prev" id="prevBtn" type="button">⬅ Trước</button>
+      <button class="btn-nav btn-next" id="nextBtn" type="button">Câu tiếp theo ➡</button>
+    </div>
+
+    <section class="summary-card" id="summaryCard">
+      <h2 style="font-size:1.25rem;">🎉 HOÀN THÀNH BÀI LÀM!</h2>
+      <div class="summary-score" id="finalScore10">0.0 đ</div>
+      <p id="finalComment" style="font-size:0.92rem; color:var(--text-muted);"></p>
+      <div class="summary-grid">
+        <div class="s-box">
+          <div class="v" style="color:var(--success);" id="sumCorrect">0</div>
+          <div class="l">Trả lời đúng</div>
+        </div>
+        <div class="s-box clickable" id="wrongReviewBtn" role="button" tabindex="0">
+          <div class="v" style="color:var(--danger);" id="sumWrong">0</div>
+          <div class="l">Trả lời sai (bấm xem)</div>
+        </div>
+        <div class="s-box">
+          <div class="v" style="color:var(--primary);" id="sumPercent">0%</div>
+          <div class="l">Tỉ lệ đúng</div>
+        </div>
+      </div>
+      <div class="wrong-review-panel" id="wrongReviewPanel"></div>
+      <button class="btn-nav btn-next" id="playAgainBtn" type="button" style="width:100%;">
+        🚀 Luyện tập lượt mới
+      </button>
+    </section>
+
+    <div class="hint-line">
+      Trình bày đặt tính, từng bước GTBT, tìm số & bài giải chuẩn như làm trên giấy
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "on_tap_toan_lop3_giay_v1";
+    const THEME_KEY = "toan-lop3-theme";
+    const SOUND_KEY = "toan-lop3-sound";
+
+    // Web Audio Synthesizer
+    let audioCtx = null;
+    let soundEnabled = localStorage.getItem(SOUND_KEY) !== "off";
+    function ensureAudioContext() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function playCorrectSound() {
+      const ctx = ensureAudioContext(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.001, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + i * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.28);
+      });
+    }
+    function playWrongSound() {
+      const ctx = ensureAudioContext(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(155, now + 0.25);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.32);
+    }
+
+    // Helper builders for authentic paper-style HTML
+    function colCalcHTML(a, op, b, res) {
+      return `
+        <div class="paper-box">
+          <div class="paper-label">📝 Trình bày đặt tính rồi tính trên giấy:</div>
+          <div style="text-align:center;">
+            <div class="col-calc">
+              <div></div><div>${a}</div>
+              <div class="op">${op}</div><div>${b}</div>
+              <div class="line"></div>
+              <div class="res">${res}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function longDivHTML(dividend, divisor, quotient, stepsText) {
+      return `
+        <div class="paper-box">
+          <div class="paper-label">📝 Trình bày đặt tính chia trên giấy:</div>
+          <div style="text-align:center;">
+            <div class="div-grid">
+              <div class="div-left">${stepsText}</div>
+              <div class="div-right">
+                <div class="div-divisor">${divisor}</div>
+                <div class="div-quotient">${quotient}</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function exprHTML(title, lines) {
+      return `
+        <div class="paper-box">
+          <div class="paper-label">📝 ${title}</div>
+          <div class="expr-steps">
+            ${lines.map(l => `<div class="expr-line">${l}</div>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    function solutionHTML(s1Title, s1Calc, s2Title, s2Calc, ans) {
+      return `
+        <div class="paper-box solution-paper">
+          <div class="paper-label">📝 Trình bày bài giải trên giấy:</div>
+          <div class="solution-title">Bài giải</div>
+          <div class="solution-step">${s1Title}</div>
+          <div class="solution-calc">${s1Calc}</div>
+          <div class="solution-step">${s2Title}</div>
+          <div class="solution-calc">${s2Calc}</div>
+          <div class="solution-ans">Đáp số: ${ans}</div>
+        </div>`;
+    }
+
+    // Complete Question Bank from all 9 attached exam sheets
+    const baseQuestions = [
+      // ==================== ĐỀ 1 ====================
+      { deck: "de1", tag: "Đề 1 • Câu 1", q: "Số liền trước của số 180 là:", options: ["179", "181", "178", "170"], answer: 0,
+        paper: exprHTML("Cách làm:", ["Số liền trước của 180 là: 180 - 1 = 179"]) },
+      { deck: "de1", tag: "Đề 1 • Câu 2", q: "Giảm 54 kg gạo đi 9 lần được:", options: ["6 kg gạo", "45 kg gạo", "63 kg gạo", "9 kg gạo"], answer: 0,
+        paper: exprHTML("Cách làm:", ["Giảm một số đi nhiều lần ta làm phép chia:", "54 : 9 = 6 (kg)"]) },
+      { deck: "de1", tag: "Đề 1 • Câu 3", q: "75 km đọc là:", options: ["Bảy mươi lăm ki-lô-mét", "Bảy mươi lăm ki-lô-gam", "Bảy lăm mét", "Bảy mươi lăm xen-ti-mét"], answer: 0,
+        paper: exprHTML("Ghi nhớ đơn vị:", ["km đọc là ki-lô-mét (đơn vị đo độ dài)", "kg đọc là ki-lô-gam (đơn vị đo khối lượng)"]) },
+      { deck: "de1", tag: "Đề 1 • Câu 4", q: "8 dm = ..... mm", options: ["800 mm", "80 mm", "8 000 mm", "18 mm"], answer: 0,
+        paper: exprHTML("Đổi đơn vị trên giấy:", ["1 dm = 10 cm = 100 mm", "8 dm = 8 × 100 = 800 mm"]) },
+      { deck: "de1", tag: "Đề 1 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 284 + 354", options: ["638", "628", "538", "648"], answer: 0,
+        prompt: colCalcHTML(284, "+", 354, "???").replace("res", "res-q"),
+        paper: colCalcHTML(284, "+", 354, 638) },
+      { deck: "de1", tag: "Đề 1 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 845 - 374", options: ["471", "571", "461", "481"], answer: 0,
+        prompt: colCalcHTML(845, "-", 374, "???").replace("res", "res-q"),
+        paper: colCalcHTML(845, "-", 374, 471) },
+      { deck: "de1", tag: "Đề 1 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 108 × 4", options: ["432", "402", "422", "442"], answer: 0,
+        prompt: colCalcHTML(108, "×", 4, "???").replace("res", "res-q"),
+        paper: colCalcHTML(108, "×", 4, 432) },
+      { deck: "de1", tag: "Đề 1 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 655 : 5", options: ["131", "121", "141", "130"], answer: 0,
+        paper: longDivHTML(655, 5, 131, "655\n5\n---\n15\n15\n---\n05\n 5\n---\n 0") },
+      { deck: "de1", tag: "Đề 1 • Bài 2 (Tìm số)", q: "Tìm số: 429 + ? = 687", options: ["258", "248", "268", "158"], answer: 0,
+        paper: exprHTML("Trình bày tìm số hạng chưa biết:", ["429 + ? = 687", "? = 687 - 429", "? = 258"]) },
+      { deck: "de1", tag: "Đề 1 • Bài 2 (Tìm số)", q: "Tìm số: ? - 96 = 171", options: ["267", "257", "75", "277"], answer: 0,
+        paper: exprHTML("Trình bày tìm số bị trừ:", ["? - 96 = 171", "? = 171 + 96", "? = 267"]) },
+      { deck: "de1", tag: "Đề 1 • Bài 3 (GTBT)", q: "Tính giá trị biểu thức: 398 - 48 : 8", options: ["392", "394", "43", "390"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["398 - 48 : 8", "= 398 - 6", "= 392"]) },
+      { deck: "de1", tag: "Đề 1 • Bài 3 (GTBT)", q: "Tính giá trị biểu thức: 746 + 8 × 6", options: ["794", "792", "784", "804"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["746 + 8 × 6", "= 746 + 48", "= 794"]) },
+      { deck: "de1", tag: "Đề 1 • Bài 3 (GTBT)", q: "Tính giá trị biểu thức: 505 : 5 + 129", options: ["230", "220", "240", "130"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["505 : 5 + 129", "= 101 + 129", "= 230"]) },
+      { deck: "de1", tag: "Đề 1 • Bài 4 (Bài giải)", q: "Thùng to đựng 530 lít dầu, thùng bé đựng ít hơn thùng to 97 lít. Hỏi cả hai thùng đựng bao nhiêu lít dầu?",
+        options: [
+          "Thùng bé đựng được 433 lít dầu; Cả hai thùng đựng 963 lít dầu",
+          "Thùng bé đựng được 443 lít dầu; Cả hai thùng đựng 973 lít dầu",
+          "Thùng bé đựng được 627 lít dầu; Cả hai thùng đựng 1157 lít dầu",
+          "Thùng bé đựng được 433 lít dầu; Cả hai thùng đựng 863 lít dầu"
+        ], answer: 0,
+        paper: solutionHTML("Thùng bé đựng được số lít dầu là:", "530 - 97 = 433 (l)", "Cả hai thùng đựng được số lít dầu là:", "530 + 433 = 963 (l)", "963 lít dầu") },
+      { deck: "de1", tag: "Đề 1 • Bài 5 (Tính nhanh)", q: "Tính nhanh: 150 × 2 + 150 × 3 - 150 × 5", options: ["0", "150", "750", "1 500"], answer: 0,
+        paper: exprHTML("Trình bày tính thuận tiện:", ["150 × 2 + 150 × 3 - 150 × 5", "= 150 × (2 + 3 - 5)", "= 150 × 0", "= 0"]) },
+
+      // ==================== ĐỀ 2 ====================
+      { deck: "de2", tag: "Đề 2 • Câu 1", q: "Số 8 chục, 6 trăm, 5 đơn vị viết là:", options: ["685", "865", "658", "586"], answer: 0,
+        paper: exprHTML("Sắp xếp đúng hàng:", ["6 trăm = 600, 8 chục = 80, 5 đơn vị = 5", "Viết số là: 685"]) },
+      { deck: "de2", tag: "Đề 2 • Câu 2", q: "Số sáu trăm linh hai được viết là:", options: ["602", "620", "6002", "206"], answer: 0,
+        paper: exprHTML("Cách viết:", ["Sáu trăm (600) linh hai (02) -> 602"]) },
+      { deck: "de2", tag: "Đề 2 • Câu 3", q: "1 m = ..... mm", options: ["1 000 mm", "100 mm", "10 mm", "10 000 mm"], answer: 0,
+        paper: exprHTML("Bảng đơn vị độ dài:", ["1 m = 10 dm = 100 cm = 1 000 mm"]) },
+      { deck: "de2", tag: "Đề 2 • Câu 4", q: "430 kg - 280 kg = ..... kg", options: ["150 kg", "250 kg", "160 kg", "140 kg"], answer: 0,
+        paper: colCalcHTML(430, "-", 280, 150) },
+      { deck: "de2", tag: "Đề 2 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 695 + 187", options: ["882", "872", "782", "892"], answer: 0,
+        prompt: colCalcHTML(695, "+", 187, "???").replace("res", "res-q"),
+        paper: colCalcHTML(695, "+", 187, 882) },
+      { deck: "de2", tag: "Đề 2 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 652 - 39", options: ["613", "623", "603", "617"], answer: 0,
+        prompt: colCalcHTML(652, "-", 39, "???").replace("res", "res-q"),
+        paper: colCalcHTML(652, "-", 39, 613) },
+      { deck: "de2", tag: "Đề 2 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 121 × 6", options: ["726", "720", "626", "736"], answer: 0,
+        prompt: colCalcHTML(121, "×", 6, "???").replace("res", "res-q"),
+        paper: colCalcHTML(121, "×", 6, 726) },
+      { deck: "de2", tag: "Đề 2 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 284 : 6", options: ["47 (dư 2)", "44 (không dư)", "46 (dư 8)", "48 (dư 4)"], answer: 0,
+        paper: longDivHTML(284, 6, "47", "284\n24\n---\n 44\n 42\n---\n  2 (dư)") },
+      { deck: "de2", tag: "Đề 2 • Bài 2 (GTBT)", q: "Tính GTBT: 5 × 119 + 362", options: ["957", "977", "947", "967"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["5 × 119 + 362", "= 595 + 362", "= 957"]) },
+      { deck: "de2", tag: "Đề 2 • Bài 2 (GTBT)", q: "Tính GTBT: 240 : 2 - 50", options: ["70", "60", "80", "170"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["240 : 2 - 50", "= 120 - 50", "= 70"]) },
+      { deck: "de2", tag: "Đề 2 • Bài 2 (GTBT)", q: "Tính GTBT: 165 + 20 × 4", options: ["245", "545", "740", "255"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["165 + 20 × 4", "= 165 + 80", "= 245"]) },
+      { deck: "de2", tag: "Đề 2 • Bài 3 (Tìm số)", q: "Tìm số: 481 - ? = 163", options: ["318", "319", "328", "644"], answer: 0,
+        paper: exprHTML("Trình bày tìm số trừ:", ["481 - ? = 163", "? = 481 - 163", "? = 318"]) },
+      { deck: "de2", tag: "Đề 2 • Bài 3 (Tìm số)", q: "Tìm số: 9 × ? = 900", options: ["100", "10", "90", "8 100"], answer: 0,
+        paper: exprHTML("Trình bày tìm thừa số:", ["9 × ? = 900", "? = 900 : 9", "? = 100"]) },
+      { deck: "de2", tag: "Đề 2 • Bài 4 (Bài giải)", q: "Một cửa hàng buổi sáng bán được 389 kg gạo, buổi chiều bán được nhiều hơn buổi sáng 128 kg gạo. Hỏi cả hai buổi cửa hàng đó bán được bao nhiêu ki-lô-gam gạo?",
+        options: [
+          "Buổi chiều: 517 kg; Cả hai buổi: 906 kg gạo",
+          "Buổi chiều: 507 kg; Cả hai buổi: 896 kg gạo",
+          "Buổi chiều: 517 kg; Cả hai buổi: 916 kg gạo",
+          "Buổi chiều: 261 kg; Cả hai buổi: 650 kg gạo"
+        ], answer: 0,
+        paper: solutionHTML("Buổi chiều bán được số ki-lô-gam gạo là:", "389 + 128 = 517 (kg)", "Cả hai buổi bán được số ki-lô-gam gạo là:", "389 + 517 = 906 (kg)", "906 kg gạo") },
+      { deck: "de2", tag: "Đề 2 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: 570 - (45 + 45 + 45 + 45 + 45 + 45)", options: ["300", "270", "330", "310"], answer: 0,
+        paper: exprHTML("Trình bày thuận tiện:", ["570 - (45 + 45 + 45 + 45 + 45 + 45)", "= 570 - (45 × 6)", "= 570 - 270", "= 300"]) },
+
+      // ==================== ĐỀ 3 ====================
+      { deck: "de3", tag: "Đề 3 • Câu 1", q: "Phép nhân 105 × 7 có kết quả là:", options: ["735", "705", "725", "745"], answer: 0,
+        paper: colCalcHTML(105, "×", 7, 735) },
+      { deck: "de3", tag: "Đề 3 • Câu 2", q: "Giá trị của biểu thức 7 × 9 + 30 là:", options: ["93", "63", "90", "83"], answer: 0,
+        paper: exprHTML("Trình bày:", ["7 × 9 + 30", "= 63 + 30", "= 93"]) },
+      { deck: "de3", tag: "Đề 3 • Câu 3", q: "9 dm = ..... cm", options: ["90 cm", "900 cm", "9 cm", "19 cm"], answer: 0,
+        paper: exprHTML("Đổi đơn vị:", ["1 dm = 10 cm", "9 dm = 90 cm"]) },
+      { deck: "de3", tag: "Đề 3 • Câu 4", q: "6 m + 35 dm = ..... dm", options: ["95 dm", "41 dm", "635 dm", "85 dm"], answer: 0,
+        paper: exprHTML("Đổi cùng đơn vị rồi cộng:", ["6 m = 60 dm", "60 dm + 35 dm = 95 dm"]) },
+      { deck: "de3", tag: "Đề 3 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 275 + 509", options: ["784", "774", "794", "785"], answer: 0,
+        prompt: colCalcHTML(275, "+", 509, "???").replace("res", "res-q"),
+        paper: colCalcHTML(275, "+", 509, 784) },
+      { deck: "de3", tag: "Đề 3 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 885 - 190", options: ["695", "795", "685", "705"], answer: 0,
+        prompt: colCalcHTML(885, "-", 190, "???").replace("res", "res-q"),
+        paper: colCalcHTML(885, "-", 190, 695) },
+      { deck: "de3", tag: "Đề 3 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 150 × 6", options: ["900", "800", "960", "600"], answer: 0,
+        prompt: colCalcHTML(150, "×", 6, "???").replace("res", "res-q"),
+        paper: colCalcHTML(150, "×", 6, 900) },
+      { deck: "de3", tag: "Đề 3 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 328 : 4", options: ["82", "81", "72", "92"], answer: 0,
+        paper: longDivHTML(328, 4, 82, "328\n32\n---\n 08\n  8\n---\n  0") },
+      { deck: "de3", tag: "Đề 3 • Bài 2 (GTBT)", q: "Tính GTBT: 819 : 9 × 7", options: ["637", "679", "627", "647"], answer: 0,
+        paper: exprHTML("Thực hiện từ trái sang phải:", ["819 : 9 × 7", "= 91 × 7", "= 637"]) },
+      { deck: "de3", tag: "Đề 3 • Bài 2 (GTBT)", q: "Tính GTBT: 35 × 2 × 6", options: ["420", "400", "360", "440"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["35 × 2 × 6", "= 70 × 6", "= 420"]) },
+      { deck: "de3", tag: "Đề 3 • Bài 2 (GTBT)", q: "Tính GTBT: (35 + 45) × 8", options: ["640", "600", "560", "680"], answer: 0,
+        paper: exprHTML("Tính trong ngoặc trước:", ["(35 + 45) × 8", "= 80 × 8", "= 640"]) },
+      { deck: "de3", tag: "Đề 3 • Bài 3 (Tìm số)", q: "Tìm số: ? : 5 = 121", options: ["605", "505", "615", "595"], answer: 0,
+        paper: exprHTML("Trình bày tìm số bị chia:", ["? : 5 = 121", "? = 121 × 5", "? = 605"]) },
+      { deck: "de3", tag: "Đề 3 • Bài 3 (Tìm số)", q: "Tìm số: 328 : ? = 8", options: ["41", "40", "42", "31"], answer: 0,
+        paper: exprHTML("Trình bày tìm số chia:", ["328 : ? = 8", "? = 328 : 8", "? = 41"]) },
+      { deck: "de3", tag: "Đề 3 • Bài 4 (Bài giải)", q: "Buổi sáng chị bán được 270 kg gạo, buổi chiều chị bán được ít hơn buổi sáng 36 kg gạo. Hỏi cả hai buổi chị bán được bao nhiêu ki-lô-gam gạo?",
+        options: [
+          "Buổi chiều: 234 kg; Cả hai buổi: 504 kg gạo",
+          "Buổi chiều: 244 kg; Cả hai buổi: 514 kg gạo",
+          "Buổi chiều: 306 kg; Cả hai buổi: 576 kg gạo",
+          "Buổi chiều: 234 kg; Cả hai buổi: 494 kg gạo"
+        ], answer: 0,
+        paper: solutionHTML("Buổi chiều bán được số ki-lô-gam gạo là:", "270 - 36 = 234 (kg)", "Cả hai buổi chị bán được số ki-lô-gam gạo là:", "270 + 234 = 504 (kg)", "504 kg gạo") },
+      { deck: "de3", tag: "Đề 3 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: (28 + 28 + 28 + 28 + 28) - 90", options: ["50", "40", "60", "140"], answer: 0,
+        paper: exprHTML("Trình bày thuận tiện:", ["(28 + 28 + 28 + 28 + 28) - 90", "= (28 × 5) - 90", "= 140 - 90", "= 50"]) },
+
+      // ==================== ĐỀ 4 ====================
+      { deck: "de4", tag: "Đề 4 • Câu 1", q: "70 gấp lên 6 lần thì bằng:", options: ["420", "360", "480", "76"], answer: 0,
+        paper: exprHTML("Cách làm:", ["70 × 6 = 420"]) },
+      { deck: "de4", tag: "Đề 4 • Câu 2", q: "Giảm 63 đi 7 lần ta được kết quả là:", options: ["9", "56", "8", "7"], answer: 0,
+        paper: exprHTML("Cách làm:", ["63 : 7 = 9"]) },
+      { deck: "de4", tag: "Đề 4 • Câu 3", q: "15 m × 3 = ..... m", options: ["45 m", "35 m", "55 m", "18 m"], answer: 0,
+        paper: exprHTML("Cách làm:", ["15 × 3 = 45 (m)"]) },
+      { deck: "de4", tag: "Đề 4 • Câu 4", q: "80 gấp lên 6 lần thì bằng:", options: ["480", "420", "540", "86"], answer: 0,
+        paper: exprHTML("Cách làm:", ["80 × 6 = 480"]) },
+      { deck: "de4", tag: "Đề 4 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 123 + 749", options: ["872", "862", "882", "871"], answer: 0,
+        prompt: colCalcHTML(123, "+", 749, "???").replace("res", "res-q"),
+        paper: colCalcHTML(123, "+", 749, 872) },
+      { deck: "de4", tag: "Đề 4 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 659 - 184", options: ["475", "485", "575", "465"], answer: 0,
+        prompt: colCalcHTML(659, "-", 184, "???").replace("res", "res-q"),
+        paper: colCalcHTML(659, "-", 184, 475) },
+      { deck: "de4", tag: "Đề 4 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 121 × 7", options: ["847", "840", "747", "857"], answer: 0,
+        prompt: colCalcHTML(121, "×", 7, "???").replace("res", "res-q"),
+        paper: colCalcHTML(121, "×", 7, 847) },
+      { deck: "de4", tag: "Đề 4 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 847 : 6", options: ["141 (dư 1)", "140 (dư 7)", "142 (dư 1)", "141 (không dư)"], answer: 0,
+        paper: longDivHTML(847, 6, 141, "847\n6\n---\n24\n24\n---\n 07\n  6\n---\n  1 (dư)") },
+      { deck: "de4", tag: "Đề 4 • Bài 2 (GTBT)", q: "Tính GTBT: 50 × 4 × 2", options: ["400", "200", "300", "500"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["50 × 4 × 2", "= 200 × 2", "= 400"]) },
+      { deck: "de4", tag: "Đề 4 • Bài 2 (GTBT)", q: "Tính GTBT: 450 : (10 : 2)", options: ["90", "22", "45", "100"], answer: 0,
+        paper: exprHTML("Tính trong ngoặc trước:", ["450 : (10 : 2)", "= 450 : 5", "= 90"]) },
+      { deck: "de4", tag: "Đề 4 • Bài 2 (GTBT)", q: "Tính GTBT: 550 + 30 - 127", options: ["453", "463", "443", "553"], answer: 0,
+        paper: exprHTML("Trình bày từng bước:", ["550 + 30 - 127", "= 580 - 127", "= 453"]) },
+      { deck: "de4", tag: "Đề 4 • Bài 3 (Tìm số)", q: "Tìm số: ? × 7 = 154", options: ["22", "21", "23", "147"], answer: 0,
+        paper: exprHTML("Trình bày tìm thừa số:", ["? × 7 = 154", "? = 154 : 7", "? = 22"]) },
+      { deck: "de4", tag: "Đề 4 • Bài 3 (Tìm số)", q: "Tìm số: ? : 5 = 108", options: ["540", "500", "520", "550"], answer: 0,
+        paper: exprHTML("Trình bày tìm số bị chia:", ["? : 5 = 108", "? = 108 × 5", "? = 540"]) },
+      { deck: "de4", tag: "Đề 4 • Bài 4 (Bài giải)", q: "Ngày thứ nhất, cửa hàng bán được 184 mét vải. Ngày thứ hai, cửa hàng bán được gấp 4 lần số vải ngày thứ nhất. Hỏi cả hai ngày cửa hàng bán được bao nhiêu mét vải?",
+        options: [
+          "Ngày thứ hai: 736 m; Cả hai ngày: 920 m vải",
+          "Ngày thứ hai: 726 m; Cả hai ngày: 910 m vải",
+          "Ngày thứ hai: 736 m; Cả hai ngày: 820 m vải",
+          "Ngày thứ hai: 746 m; Cả hai ngày: 930 m vải"
+        ], answer: 0,
+        paper: solutionHTML("Ngày thứ hai cửa hàng bán được số mét vải là:", "184 × 4 = 736 (m)", "Cả hai ngày cửa hàng bán được số mét vải là:", "184 + 736 = 920 (m)", "920 mét vải") },
+      { deck: "de4", tag: "Đề 4 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: 24 × 8 + 30 × 8 + 46 × 8", options: ["800", "720", "880", "100"], answer: 0,
+        paper: exprHTML("Đặt thừa số chung 8:", ["24 × 8 + 30 × 8 + 46 × 8", "= (24 + 30 + 46) × 8", "= 100 × 8", "= 800"]) },
+
+      // ==================== ĐỀ 7 ====================
+      { deck: "de7", tag: "Đề 7 • Câu 1", q: "Số liền sau của số 600 là:", options: ["601", "599", "610", "700"], answer: 0,
+        paper: exprHTML("Cách làm:", ["600 + 1 = 601"]) },
+      { deck: "de7", tag: "Đề 7 • Câu 2", q: "Số ba trăm mười bảy viết là:", options: ["317", "371", "307", "310"], answer: 0,
+        paper: exprHTML("Cách viết:", ["Ba trăm (300) mười bảy (17) -> 317"]) },
+      { deck: "de7", tag: "Đề 7 • Câu 3", q: "9 ml gấp 6 lần được:", options: ["54 ml", "45 ml", "56 ml", "15 ml"], answer: 0,
+        paper: exprHTML("Cách làm:", ["9 × 6 = 54 (ml)"]) },
+      { deck: "de7", tag: "Đề 7 • Câu 4", q: "475 : 5 = ?", options: ["95", "85", "90", "75"], answer: 0,
+        paper: longDivHTML(475, 5, 95, "475\n45\n---\n 25\n 25\n---\n  0") },
+      { deck: "de7", tag: "Đề 7 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 753 + 81", options: ["834", "824", "844", "734"], answer: 0,
+        prompt: colCalcHTML(753, "+", 81, "???").replace("res", "res-q"),
+        paper: colCalcHTML(753, "+", 81, 834) },
+      { deck: "de7", tag: "Đề 7 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 926 - 162", options: ["764", "774", "754", "864"], answer: 0,
+        prompt: colCalcHTML(926, "-", 162, "???").replace("res", "res-q"),
+        paper: colCalcHTML(926, "-", 162, 764) },
+      { deck: "de7", tag: "Đề 7 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 204 × 3", options: ["612", "602", "622", "614"], answer: 0,
+        prompt: colCalcHTML(204, "×", 3, "???").replace("res", "res-q"),
+        paper: colCalcHTML(204, "×", 3, 612) },
+      { deck: "de7", tag: "Đề 7 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 948 : 4", options: ["237", "227", "247", "238"], answer: 0,
+        paper: longDivHTML(948, 4, 237, "948\n8\n---\n14\n12\n---\n 28\n 28\n---\n  0") },
+      { deck: "de7", tag: "Đề 7 • Bài 2 (Tìm số)", q: "Tìm số: ? × 5 = 375", options: ["75", "65", "85", "70"], answer: 0,
+        paper: exprHTML("Trình bày tìm thừa số:", ["? × 5 = 375", "? = 375 : 5", "? = 75"]) },
+      { deck: "de7", tag: "Đề 7 • Bài 2 (Tìm số)", q: "Tìm số: ? : 5 = 134", options: ["670", "650", "660", "680"], answer: 0,
+        paper: exprHTML("Trình bày tìm số bị chia:", ["? : 5 = 134", "? = 134 × 5", "? = 670"]) },
+      { deck: "de7", tag: "Đề 7 • Bài 3 (GTBT)", q: "Tính GTBT: 681 - (245 + 137)", options: ["299", "399", "289", "309"], answer: 0,
+        paper: exprHTML("Tính trong ngoặc trước:", ["681 - (245 + 137)", "= 681 - 382", "= 299"]) },
+      { deck: "de7", tag: "Đề 7 • Bài 3 (GTBT)", q: "Tính GTBT: 345 + 360 : 8", options: ["390", "385", "380", "400"], answer: 0,
+        paper: exprHTML("Thực hiện phép chia trước:", ["345 + 360 : 8", "= 345 + 45", "= 390"]) },
+      { deck: "de7", tag: "Đề 7 • Bài 4 (Bài giải)", q: "Một cửa hàng ngày thứ nhất bán được 132 mét vải, ngày thứ hai bán được số vải gấp 5 lần số vải ngày thứ nhất. Hỏi cả hai ngày cửa hàng bán được bao nhiêu mét vải?",
+        options: [
+          "Ngày thứ hai: 660 m; Cả hai ngày: 792 m vải",
+          "Ngày thứ hai: 860 m; Cả hai ngày: 992 m vải",
+          "Ngày thứ hai: 650 m; Cả hai ngày: 782 m vải",
+          "Ngày thứ hai: 660 m; Cả hai ngày: 782 m vải"
+        ], answer: 0,
+        paper: solutionHTML("Ngày thứ hai cửa hàng bán được số mét vải là:", "132 × 5 = 660 (m)", "Cả hai ngày cửa hàng bán được số mét vải là:", "132 + 660 = 792 (m)", "792 mét vải") },
+      { deck: "de7", tag: "Đề 7 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: 56 × 7 + 23 × 7 - 39 × 7", options: ["280", "210", "350", "270"], answer: 0,
+        paper: exprHTML("Đặt thừa số chung 7:", ["56 × 7 + 23 × 7 - 39 × 7", "= (56 + 23 - 39) × 7", "= (79 - 39) × 7", "= 40 × 7", "= 280"]) },
+
+      // ==================== ĐỀ 8 ====================
+      { deck: "de8", tag: "Đề 8 • Câu 1", q: "Tính: 20 × 4 = ?", options: ["80", "60", "24", "40"], answer: 0,
+        paper: exprHTML("Cách làm:", ["20 × 4 = 80"]) },
+      { deck: "de8", tag: "Đề 8 • Câu 2", q: "Trong dãy số: 27, 36, 45, ..., ... viết tiếp vào chỗ chấm là:", options: ["54, 63", "53, 62", "55, 65", "54, 64"], answer: 0,
+        paper: exprHTML("Quy luật (cộng thêm 9):", ["45 + 9 = 54", "54 + 9 = 63"]) },
+      { deck: "de8", tag: "Đề 8 • Câu 3", q: "Con lợn nặng khoảng 120 ...", options: ["kg", "g", "m", "l"], answer: 0,
+        paper: exprHTML("Đơn vị đo thực tế:", ["Cân nặng của con lợn dùng đơn vị ki-lô-gam (kg)"]) },
+      { deck: "de8", tag: "Đề 8 • Câu 4", q: "Gấp 75 lên 3 lần được:", options: ["225", "215", "235", "78"], answer: 0,
+        paper: colCalcHTML(75, "×", 3, 225) },
+      { deck: "de8", tag: "Đề 8 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 564 - 108", options: ["456", "466", "446", "454"], answer: 0,
+        prompt: colCalcHTML(564, "-", 108, "???").replace("res", "res-q"),
+        paper: colCalcHTML(564, "-", 108, 456) },
+      { deck: "de8", tag: "Đề 8 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 566 + 329", options: ["895", "885", "905", "896"], answer: 0,
+        prompt: colCalcHTML(566, "+", 329, "???").replace("res", "res-q"),
+        paper: colCalcHTML(566, "+", 329, 895) },
+      { deck: "de8", tag: "Đề 8 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 104 × 6", options: ["624", "604", "614", "634"], answer: 0,
+        prompt: colCalcHTML(104, "×", 6, "???").replace("res", "res-q"),
+        paper: colCalcHTML(104, "×", 6, 624) },
+      { deck: "de8", tag: "Đề 8 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 345 : 5", options: ["69", "68", "79", "59"], answer: 0,
+        paper: longDivHTML(345, 5, 69, "345\n30\n---\n 45\n 45\n---\n  0") },
+      { deck: "de8", tag: "Đề 8 • Bài 2 (Tìm số)", q: "Tìm số: 350 : ? = 5", options: ["70", "60", "80", "1 750"], answer: 0,
+        paper: exprHTML("Trình bày tìm số chia:", ["350 : ? = 5", "? = 350 : 5", "? = 70"]) },
+      { deck: "de8", tag: "Đề 8 • Bài 2 (Tìm số)", q: "Tìm số: ? - 328 = 162", options: ["490", "480", "166", "500"], answer: 0,
+        paper: exprHTML("Trình bày tìm số bị trừ:", ["? - 328 = 162", "? = 162 + 328", "? = 490"]) },
+      { deck: "de8", tag: "Đề 8 • Bài 3 (GTBT)", q: "Tính GTBT: 225 - 125 : 5", options: ["200", "20", "205", "195"], answer: 0,
+        paper: exprHTML("Thực hiện phép chia trước:", ["225 - 125 : 5", "= 225 - 25", "= 200"]) },
+      { deck: "de8", tag: "Đề 8 • Bài 3 (GTBT)", q: "Tính GTBT: 438 - 469 : 7", options: ["371", "381", "361", "379"], answer: 0,
+        paper: exprHTML("Thực hiện phép chia trước:", ["438 - 469 : 7", "= 438 - 67", "= 371"]) },
+      { deck: "de8", tag: "Đề 8 • Bài 4 (Bài giải)", q: "Em có 139 viên bi, anh có số viên bi gấp đôi số viên bi của em. Hỏi cả hai anh em có tất cả bao nhiêu viên bi?",
+        options: [
+          "Anh: 278 viên bi; Cả hai: 417 viên bi",
+          "Anh: 268 viên bi; Cả hai: 407 viên bi",
+          "Anh: 278 viên bi; Cả hai: 427 viên bi",
+          "Anh: 288 viên bi; Cả hai: 427 viên bi"
+        ], answer: 0,
+        paper: solutionHTML("Anh có số viên bi là:", "139 × 2 = 278 (viên bi)", "Cả hai anh em có tất cả số viên bi là:", "139 + 278 = 417 (viên bi)", "417 viên bi") },
+      { deck: "de8", tag: "Đề 8 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: 640 - (80 + 80 + 80 + 80 + 80)", options: ["240", "260", "220", "400"], answer: 0,
+        paper: exprHTML("Trình bày thuận tiện:", ["640 - (80 + 80 + 80 + 80 + 80)", "= 640 - (80 × 5)", "= 640 - 400", "= 240"]) },
+
+      // ==================== ĐỀ 9 ====================
+      { deck: "de9", tag: "Đề 9 • Câu 1", q: "Gấp 20 kg lên 5 lần thì được:", options: ["100 kg", "25 kg", "80 kg", "120 kg"], answer: 0,
+        paper: exprHTML("Cách làm:", ["20 × 5 = 100 (kg)"]) },
+      { deck: "de9", tag: "Đề 9 • Câu 2", q: "Kết quả của phép chia 420 : 6 là:", options: ["70", "60", "80", "7"], answer: 0,
+        paper: exprHTML("Cách làm:", ["420 : 6 = 70"]) },
+      { deck: "de9", tag: "Đề 9 • Câu 3", q: "Giảm 40 kg gạo đi 5 lần được:", options: ["8 kg gạo", "35 kg gạo", "200 kg gạo", "9 kg gạo"], answer: 0,
+        paper: exprHTML("Cách làm:", ["40 : 5 = 8 (kg)"]) },
+      { deck: "de9", tag: "Đề 9 • Câu 4", q: "Hình tam giác là hình có:", options: ["3 đỉnh", "4 đỉnh", "2 đỉnh", "5 đỉnh"], answer: 0,
+        paper: exprHTML("Kiến thức hình học:", ["Hình tam giác có 3 cạnh, 3 đỉnh và 3 góc."]) },
+      { deck: "de9", tag: "Đề 9 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 143 + 327", options: ["470", "460", "480", "479"], answer: 0,
+        prompt: colCalcHTML(143, "+", 327, "???").replace("res", "res-q"),
+        paper: colCalcHTML(143, "+", 327, 470) },
+      { deck: "de9", tag: "Đề 9 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 249 - 156", options: ["93", "83", "103", "193"], answer: 0,
+        prompt: colCalcHTML(249, "-", 156, "???").replace("res", "res-q"),
+        paper: colCalcHTML(249, "-", 156, 93) },
+      { deck: "de9", tag: "Đề 9 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 258 × 3", options: ["774", "764", "784", "674"], answer: 0,
+        prompt: colCalcHTML(258, "×", 3, "???").replace("res", "res-q"),
+        paper: colCalcHTML(258, "×", 3, 774) },
+      { deck: "de9", tag: "Đề 9 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 727 : 7", options: ["103 (dư 6)", "104 (dư 1)", "13 (dư 6)", "103 (dư 5)"], answer: 0,
+        paper: longDivHTML(727, 7, 103, "727\n7\n---\n02\n 0\n---\n 27\n 21\n---\n  6 (dư)") },
+      { deck: "de9", tag: "Đề 9 • Bài 2 (Tìm số)", q: "Tìm số: 345 - ? = 274", options: ["71", "61", "81", "619"], answer: 0,
+        paper: exprHTML("Trình bày tìm số trừ:", ["345 - ? = 274", "? = 345 - 274", "? = 71"]) },
+      { deck: "de9", tag: "Đề 9 • Bài 2 (Tìm số)", q: "Tìm số: ? : 6 = 156", options: ["936", "926", "946", "26"], answer: 0,
+        paper: exprHTML("Trình bày tìm số bị chia:", ["? : 6 = 156", "? = 156 × 6", "? = 936"]) },
+      { deck: "de9", tag: "Đề 9 • Bài 3 (GTBT)", q: "Tính GTBT: 225 - 125 : 5", options: ["200", "20", "195", "205"], answer: 0,
+        paper: exprHTML("Thực hiện phép chia trước:", ["225 - 125 : 5", "= 225 - 25", "= 200"]) },
+      { deck: "de9", tag: "Đề 9 • Bài 3 (GTBT)", q: "Tính GTBT: 438 - 469 : 7", options: ["371", "389", "361", "381"], answer: 0,
+        paper: exprHTML("Thực hiện phép chia trước:", ["438 - 469 : 7", "= 438 - 67", "= 371"]) },
+      { deck: "de9", tag: "Đề 9 • Bài 4 (Bài giải)", q: "Cửa hàng có 475 mét vải hoa. Số mét vải trắng bằng số mét vải hoa giảm đi 5 lần. Hỏi cửa hàng có tất cả bao nhiêu mét vải hoa và vải trắng?",
+        options: [
+          "Vải trắng: 95 m; Tất cả: 570 m vải",
+          "Vải trắng: 85 m; Tất cả: 560 m vải",
+          "Vải trắng: 95 m; Tất cả: 560 m vải",
+          "Vải trắng: 105 m; Tất cả: 580 m vải"
+        ], answer: 0,
+        paper: solutionHTML("Số mét vải trắng là:", "475 : 5 = 95 (m)", "Cửa hàng có tất cả số mét vải là:", "475 + 95 = 570 (m)", "570 mét vải") },
+      { deck: "de9", tag: "Đề 9 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: 78 × 6 - 28 × 6 - 50 × 6", options: ["0", "6", "60", "300"], answer: 0,
+        paper: exprHTML("Đặt thừa số chung 6:", ["78 × 6 - 28 × 6 - 50 × 6", "= (78 - 28 - 50) × 6", "= 0 × 6", "= 0"]) },
+
+      // ==================== ĐỀ 11 ====================
+      { deck: "de11", tag: "Đề 11 • Câu 1", q: "Số 8 chục, 6 trăm, 5 đơn vị viết là:", options: ["685", "865", "658", "568"], answer: 0,
+        paper: exprHTML("Sắp xếp đúng hàng:", ["6 trăm, 8 chục, 5 đơn vị -> 685"]) },
+      { deck: "de11", tag: "Đề 11 • Câu 2", q: "Phép nhân 105 × 7 có kết quả là:", options: ["735", "705", "725", "745"], answer: 0,
+        paper: colCalcHTML(105, "×", 7, 735) },
+      { deck: "de11", tag: "Đề 11 • Câu 3", q: "7 dm = ..... cm", options: ["70 cm", "700 cm", "7 cm", "17 cm"], answer: 0,
+        paper: exprHTML("Đổi đơn vị:", ["1 dm = 10 cm", "7 dm = 70 cm"]) },
+      { deck: "de11", tag: "Đề 11 • Câu 4", q: "Hình tam giác là hình có:", options: ["3 đỉnh", "4 đỉnh", "5 đỉnh", "2 đỉnh"], answer: 0,
+        paper: exprHTML("Kiến thức hình học:", ["Hình tam giác có 3 đỉnh, 3 cạnh, 3 góc."]) },
+      { deck: "de11", tag: "Đề 11 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 284 + 354", options: ["638", "628", "648", "538"], answer: 0,
+        prompt: colCalcHTML(284, "+", 354, "???").replace("res", "res-q"),
+        paper: colCalcHTML(284, "+", 354, 638) },
+      { deck: "de11", tag: "Đề 11 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 845 - 374", options: ["471", "481", "571", "461"], answer: 0,
+        prompt: colCalcHTML(845, "-", 374, "???").replace("res", "res-q"),
+        paper: colCalcHTML(845, "-", 374, 471) },
+      { deck: "de11", tag: "Đề 11 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 108 × 4", options: ["432", "422", "402", "442"], answer: 0,
+        prompt: colCalcHTML(108, "×", 4, "???").replace("res", "res-q"),
+        paper: colCalcHTML(108, "×", 4, 432) },
+      { deck: "de11", tag: "Đề 11 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 655 : 5", options: ["131", "121", "141", "130"], answer: 0,
+        paper: longDivHTML(655, 5, 131, "655\n5\n---\n15\n15\n---\n05\n 5\n---\n 0") },
+      { deck: "de11", tag: "Đề 11 • Bài 2 (Tìm số)", q: "Tìm số: 123 + ? = 415", options: ["292", "282", "302", "538"], answer: 0,
+        paper: exprHTML("Trình bày tìm số hạng chưa biết:", ["123 + ? = 415", "? = 415 - 123", "? = 292"]) },
+      { deck: "de11", tag: "Đề 11 • Bài 2 (Tìm số)", q: "Tìm số: ? × 5 = 235", options: ["47", "46", "48", "37"], answer: 0,
+        paper: exprHTML("Trình bày tìm thừa số:", ["? × 5 = 235", "? = 235 : 5", "? = 47"]) },
+      { deck: "de11", tag: "Đề 11 • Bài 3 (GTBT)", q: "Tính GTBT: 248 : 2 × 3", options: ["372", "362", "382", "312"], answer: 0,
+        paper: exprHTML("Từ trái sang phải:", ["248 : 2 × 3", "= 124 × 3", "= 372"]) },
+      { deck: "de11", tag: "Đề 11 • Bài 3 (GTBT)", q: "Tính GTBT: 398 - 48 : 8", options: ["392", "394", "390", "43"], answer: 0,
+        paper: exprHTML("Thực hiện phép chia trước:", ["398 - 48 : 8", "= 398 - 6", "= 392"]) },
+      { deck: "de11", tag: "Đề 11 • Bài 3 (GTBT)", q: "Tính GTBT: 873 - 352 + 218", options: ["739", "729", "749", "303"], answer: 0,
+        paper: exprHTML("Từ trái sang phải:", ["873 - 352 + 218", "= 521 + 218", "= 739"]) },
+      { deck: "de11", tag: "Đề 11 • Bài 3 (GTBT)", q: "Tính GTBT: 103 + 107 × 9", options: ["1 066", "1 056", "1 076", "1 890"], answer: 0,
+        paper: exprHTML("Thực hiện phép nhân trước:", ["103 + 107 × 9", "= 103 + 963", "= 1 066"]) },
+      { deck: "de11", tag: "Đề 11 • Bài 4 (Bài giải)", q: "Thùng to đựng 230 lít dầu, thùng bé đựng ít hơn thùng to 95 lít. Hỏi cả hai thùng đựng bao nhiêu lít dầu?",
+        options: [
+          "Thùng bé: 135 l; Cả hai thùng: 365 l dầu",
+          "Thùng bé: 125 l; Cả hai thùng: 355 l dầu",
+          "Thùng bé: 135 l; Cả hai thùng: 375 l dầu",
+          "Thùng bé: 145 l; Cả hai thùng: 375 l dầu"
+        ], answer: 0,
+        paper: solutionHTML("Thùng bé đựng được số lít dầu là:", "230 - 95 = 135 (l)", "Cả hai thùng đựng được số lít dầu là:", "230 + 135 = 365 (l)", "365 lít dầu") },
+      { deck: "de11", tag: "Đề 11 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: 150 × 2 + 150 × 3 - 150 × 5", options: ["0", "150", "300", "750"], answer: 0,
+        paper: exprHTML("Đặt thừa số chung 150:", ["150 × 2 + 150 × 3 - 150 × 5", "= 150 × (2 + 3 - 5)", "= 150 × 0", "= 0"]) },
+
+      // ==================== ĐỀ 12 ====================
+      { deck: "de12", tag: "Đề 12 • Câu 1", q: "Số liền trước của số 190 là:", options: ["189", "191", "188", "180"], answer: 0,
+        paper: exprHTML("Cách làm:", ["190 - 1 = 189"]) },
+      { deck: "de12", tag: "Đề 12 • Câu 2", q: "Giảm 72 đi 9 lần ta được kết quả là:", options: ["8", "63", "7", "9"], answer: 0,
+        paper: exprHTML("Cách làm:", ["72 : 9 = 8"]) },
+      { deck: "de12", tag: "Đề 12 • Câu 3", q: "15 m × 3 = ..... m", options: ["45 m", "35 m", "55 m", "18 m"], answer: 0,
+        paper: exprHTML("Cách làm:", ["15 × 3 = 45 (m)"]) },
+      { deck: "de12", tag: "Đề 12 • Câu 4", q: "Hình tứ giác có:", options: ["4 góc", "3 góc", "5 góc", "2 góc"], answer: 0,
+        paper: exprHTML("Kiến thức hình học:", ["Hình tứ giác có 4 cạnh, 4 đỉnh và 4 góc."]) },
+      { deck: "de12", tag: "Đề 12 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 184 + 593", options: ["777", "767", "787", "677"], answer: 0,
+        prompt: colCalcHTML(184, "+", 593, "???").replace("res", "res-q"),
+        paper: colCalcHTML(184, "+", 593, 777) },
+      { deck: "de12", tag: "Đề 12 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 260 - 159", options: ["101", "111", "91", "109"], answer: 0,
+        prompt: colCalcHTML(260, "-", 159, "???").replace("res", "res-q"),
+        paper: colCalcHTML(260, "-", 159, 101) },
+      { deck: "de12", tag: "Đề 12 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 116 × 4", options: ["464", "454", "444", "474"], answer: 0,
+        prompt: colCalcHTML(116, "×", 4, "???").replace("res", "res-q"),
+        paper: colCalcHTML(116, "×", 4, 464) },
+      { deck: "de12", tag: "Đề 12 • Bài 1 (Đặt tính)", q: "Đặt tính rồi tính: 597 : 5", options: ["119 (dư 2)", "118 (dư 7)", "119 (dư 1)", "120 (dư 2)"], answer: 0,
+        paper: longDivHTML(597, 5, 119, "597\n5\n---\n09\n 5\n---\n 47\n 45\n---\n  2 (dư)") },
+      { deck: "de12", tag: "Đề 12 • Bài 2 (Tìm số)", q: "Tìm số: 345 - ? = 274", options: ["71", "61", "81", "619"], answer: 0,
+        paper: exprHTML("Trình bày tìm số trừ:", ["345 - ? = 274", "? = 345 - 274", "? = 71"]) },
+      { deck: "de12", tag: "Đề 12 • Bài 2 (Tìm số)", q: "Tìm số: ? : 6 = 156", options: ["936", "26", "926", "946"], answer: 0,
+        paper: exprHTML("Trình bày tìm số bị chia:", ["? : 6 = 156", "? = 156 × 6", "? = 936"]) },
+      { deck: "de12", tag: "Đề 12 • Bài 3 (GTBT)", q: "Tính GTBT: 108 × 8 - 84", options: ["780", "770", "790", "760"], answer: 0,
+        paper: exprHTML("Thực hiện phép nhân trước:", ["108 × 8 - 84", "= 864 - 84", "= 780"]) },
+      { deck: "de12", tag: "Đề 12 • Bài 3 (GTBT)", q: "Tính GTBT: 428 + 65 × 5", options: ["753", "743", "763", "2 465"], answer: 0,
+        paper: exprHTML("Thực hiện phép nhân trước:", ["428 + 65 × 5", "= 428 + 325", "= 753"]) },
+      { deck: "de12", tag: "Đề 12 • Bài 3 (GTBT)", q: "Tính GTBT: 450 : 5 + 102", options: ["192", "182", "202", "190"], answer: 0,
+        paper: exprHTML("Thực hiện phép chia trước:", ["450 : 5 + 102", "= 90 + 102", "= 192"]) },
+      { deck: "de12", tag: "Đề 12 • Bài 3 (GTBT)", q: "Tính GTBT: (150 - 36) × 4", options: ["456", "446", "466", "416"], answer: 0,
+        paper: exprHTML("Tính trong ngoặc trước:", ["(150 - 36) × 4", "= 114 × 4", "= 456"]) },
+      { deck: "de12", tag: "Đề 12 • Bài 4 (Bài giải)", q: "Khối lớp Ba có 213 học sinh nam, số học sinh nam nhiều hơn số học sinh nữ là 46 học sinh. Hỏi khối lớp Ba có tất cả bao nhiêu học sinh?",
+        options: [
+          "Nữ: 167 học sinh; Tất cả: 380 học sinh",
+          "Nữ: 259 học sinh; Tất cả: 472 học sinh",
+          "Nữ: 167 học sinh; Tất cả: 370 học sinh",
+          "Nữ: 177 học sinh; Tất cả: 390 học sinh"
+        ], answer: 0,
+        paper: solutionHTML("Số học sinh nữ của khối lớp Ba là:", "213 - 46 = 167 (học sinh)", "Khối lớp Ba có tất cả số học sinh là:", "213 + 167 = 380 (học sinh)", "380 học sinh") },
+      { deck: "de12", tag: "Đề 12 • Bài 5 (Thuận tiện)", q: "Tính bằng cách thuận tiện nhất: 570 - (45 + 45 + 45 + 45 + 45 + 45)", options: ["300", "270", "310", "330"], answer: 0,
+        paper: exprHTML("Trình bày thuận tiện:", ["570 - (45 + 45 + 45 + 45 + 45 + 45)", "= 570 - (45 × 6)", "= 570 - 270", "= 300"]) }
+    ];
+
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildSessionQuestions(deckId) {
+      let pool;
+      if (deckId === "all") pool = baseQuestions.slice();
+      else if (deckId === "mix") pool = shuffleArray(baseQuestions).slice(0, 20);
+      else pool = baseQuestions.filter(x => x.deck === deckId);
+
+      return pool.map(item => {
+        const correctText = item.options[item.answer];
+        const shuffledOpts = shuffleArray(item.options);
+        return {
+          deck: item.deck,
+          tag: item.tag,
+          q: item.q,
+          prompt: item.prompt || null,
+          paper: item.paper || "",
+          options: shuffledOpts,
+          answer: shuffledOpts.indexOf(correctText)
+        };
+      });
+    }
+
+    let state = {
+      deckId: "all",
+      questions: [],
+      currentIndex: 0,
+      answers: {},
+      correctCount: 0,
+      wrongCount: 0
+    };
+
+    const counterPill = document.getElementById("counterPill");
+    const correctPill = document.getElementById("correctPill");
+    const wrongPill = document.getElementById("wrongPill");
+    const progressFill = document.getElementById("progressFill");
+    const qBadge = document.getElementById("qBadge");
+    const qTag = document.getElementById("qTag");
+    const qText = document.getElementById("qText");
+    const promptVisual = document.getElementById("promptVisual");
+    const optionsList = document.getElementById("optionsList");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const feedbackTitle = document.getElementById("feedbackTitle");
+    const feedbackPaper = document.getElementById("feedbackPaper");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const quizCard = document.getElementById("quizCard");
+    const navBar = document.getElementById("navBar");
+    const summaryCard = document.getElementById("summaryCard");
+    const deckSelect = document.getElementById("deckSelect");
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          state = parsed;
+          deckSelect.value = state.deckId || "all";
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function startNewSession(deckId) {
+      const target = deckId || deckSelect.value;
+      state = {
+        deckId: target,
+        questions: buildSessionQuestions(target),
+        currentIndex: 0,
+        answers: {},
+        correctCount: 0,
+        wrongCount: 0
+      };
+      summaryCard.classList.remove("show");
+      const wp = document.getElementById("wrongReviewPanel");
+      wp.classList.remove("show"); wp.innerHTML = "";
+      quizCard.classList.remove("hidden");
+      navBar.classList.remove("hidden");
+      saveState();
+      renderCurrent();
+    }
+
+    function updateStats() {
+      const total = state.questions.length;
+      const answeredCount = Object.keys(state.answers).length;
+      const pct = Math.round((answeredCount / total) * 100);
+      progressFill.style.width = `${pct}%`;
+      counterPill.textContent = `Câu ${Math.min(state.currentIndex + 1, total)} / ${total}`;
+      correctPill.textContent = `✔ ${state.correctCount}`;
+      wrongPill.textContent = `✘ ${state.wrongCount}`;
+    }
+
+    function renderCurrent() {
+      const total = state.questions.length;
+      const item = state.questions[state.currentIndex];
+      const userChoice = state.answers[state.currentIndex];
+      const isAnswered = userChoice !== undefined;
+
+      qBadge.textContent = `Câu ${state.currentIndex + 1} / ${total}`;
+      qTag.textContent = item.tag;
+      qText.textContent = item.q;
+      promptVisual.innerHTML = item.prompt || "";
+
+      const letters = ["A", "B", "C", "D"];
+      optionsList.innerHTML = item.options.map((opt, idx) => {
+        let cls = "opt-btn";
+        if (isAnswered) {
+          if (idx === item.answer) cls += " is-correct";
+          else if (idx === userChoice) cls += " is-wrong";
+        }
+        return `
+          <button type="button" class="${cls}" ${isAnswered ? "disabled" : ""} data-idx="${idx}">
+            <span class="opt-letter">${letters[idx]}</span>
+            <span class="opt-body">${opt}</span>
+          </button>`;
+      }).join("");
+
+      optionsList.querySelectorAll(".opt-btn").forEach(btn => {
+        btn.addEventListener("click", () => selectOption(Number(btn.dataset.idx)));
+      });
+
+      if (isAnswered) {
+        const isCorrect = userChoice === item.answer;
+        feedbackBox.className = `feedback-box show ${isCorrect ? "ok" : "err"}`;
+        feedbackTitle.textContent = isCorrect
+          ? "🎉 Chính xác! Xem lại cách trình bày chuẩn trên giấy:"
+          : "❌ Chưa đúng rồi! Hãy xem kỹ cách trình bày trên giấy bên dưới:";
+        feedbackPaper.innerHTML = item.paper;
+      } else {
+        feedbackBox.className = "feedback-box";
+        feedbackTitle.textContent = "";
+        feedbackPaper.innerHTML = "";
+      }
+
+      prevBtn.disabled = state.currentIndex === 0;
+      nextBtn.textContent = state.currentIndex === total - 1 ? "📊 Xem kết quả" : "Câu tiếp theo ➡";
+      updateStats();
+    }
+
+    function selectOption(idx) {
+      if (state.answers[state.currentIndex] !== undefined) return;
+      const item = state.questions[state.currentIndex];
+      state.answers[state.currentIndex] = idx;
+      if (idx === item.answer) { state.correctCount++; playCorrectSound(); }
+      else { state.wrongCount++; playWrongSound(); }
+      saveState();
+      renderCurrent();
+    }
+
+    function showSummary() {
+      const total = state.questions.length;
+      quizCard.classList.add("hidden");
+      navBar.classList.add("hidden");
+      summaryCard.classList.add("show");
+
+      const score10 = (state.correctCount / total) * 10;
+      const pct = Math.round((state.correctCount / total) * 100);
+      document.getElementById("finalScore10").textContent = `${score10.toFixed(1)} đ`;
+      document.getElementById("sumCorrect").textContent = state.correctCount;
+      document.getElementById("sumWrong").textContent = state.wrongCount;
+      document.getElementById("sumPercent").textContent = `${pct}%`;
+
+      let msg = "📖 Con hãy xem lại các câu sai và luyện viết ra giấy nhé!";
+      if (score10 >= 9) msg = "🌟 Xuất sắc! Con làm bài và trình bày rất chắc chắn!";
+      else if (score10 >= 7.5) msg = "👍 Làm rất tốt! Chỉ cần cẩn thận hơn một chút nữa thôi.";
+      else if (score10 >= 5) msg = "💪 Khá tốt! Hãy xem lại các bước đặt tính và tìm số nhé.";
+      document.getElementById("finalComment").textContent = msg;
+    }
+
+    prevBtn.addEventListener("click", () => {
+      if (state.currentIndex > 0) { state.currentIndex--; saveState(); renderCurrent(); }
+    });
+    nextBtn.addEventListener("click", () => {
+      if (state.currentIndex < state.questions.length - 1) { state.currentIndex++; saveState(); renderCurrent(); }
+      else showSummary();
+    });
+
+    deckSelect.addEventListener("change", () => startNewSession(deckSelect.value));
+    document.getElementById("restartBtn").addEventListener("click", () => startNewSession(deckSelect.value));
+    document.getElementById("playAgainBtn").addEventListener("click", () => startNewSession(deckSelect.value));
+
+    const wrongReviewBtn = document.getElementById("wrongReviewBtn");
+    const wrongReviewPanel = document.getElementById("wrongReviewPanel");
+    wrongReviewBtn.addEventListener("click", () => {
+      const wrongItems = [];
+      state.questions.forEach((item, idx) => {
+        const u = state.answers[idx];
+        if (u !== undefined && u !== item.answer) wrongItems.push({ num: idx + 1, item, u });
+      });
+      if (wrongItems.length === 0) {
+        wrongReviewPanel.innerHTML = '<div style="text-align:center; font-weight:700; color:var(--success); padding:8px;">🎉 Tuyệt vời! Không có câu nào làm sai.</div>';
+      } else {
+        wrongReviewPanel.innerHTML = `<div style="font-weight:800; color:var(--danger);">Danh sách ${wrongItems.length} câu làm sai:</div>` +
+          wrongItems.map(({ num, item, u }) => `
+            <div class="wrong-item">
+              <div class="wrong-item-q">Câu ${num} (${item.tag}): ${item.q}</div>
+              <div class="wrong-item-user">✘ Con chọn: ${item.options[u]}</div>
+              <div class="wrong-item-correct">✔ Đáp án đúng: ${item.options[item.answer]}</div>
+            </div>`).join("");
+      }
+      wrongReviewPanel.classList.toggle("show");
+    });
+
+    const soundToggle = document.getElementById("soundToggle");
+    function updateSoundIcon() { soundToggle.textContent = soundEnabled ? "🔊" : "🔇"; }
+    updateSoundIcon();
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem(SOUND_KEY, soundEnabled ? "on" : "off");
+      updateSoundIcon();
+      if (soundEnabled) playCorrectSound();
+    });
+
+    const themeToggle = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem(THEME_KEY, next);
+    });
+
+    if (!loadState()) startNewSession("all");
+    else renderCurrent();
+  </script>
+</body>
+</html>
